@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Red Team - Offensive Security</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/codemirror.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/theme/monokai.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --cyber-red: #ff073a;
+            --cyber-green: #00ff41;
+            --dark-bg: #0a0a0a;
+            --darker-bg: #050505;
+        }
+
+        body {
+            background: linear-gradient(135deg, var(--dark-bg) 0%, var(--darker-bg) 100%);
+            color: #fff;
+            font-family: 'Courier New', monospace;
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .red-header {
+            background: linear-gradient(90deg, var(--cyber-red), #cc0000);
+            color: white;
+            padding: 10px 20px;
+            border-bottom: 2px solid var(--cyber-red);
+            box-shadow: 0 2px 10px rgba(255, 7, 58, 0.3);
+        }
+
+        .red-header h1 {
+            margin: 0;
+            font-size: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .main-container {
+            display: flex;
+            height: calc(100vh - 70px);
+        }
+
+        .sidebar {
+            width: 300px;
+            background: rgba(0, 0, 0, 0.9);
+            border-right: 2px solid var(--cyber-red);
+            overflow-y: auto;
+        }
+
+        .code-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .file-explorer {
+            background: rgba(255, 7, 58, 0.1);
+            border-bottom: 1px solid var(--cyber-red);
+            padding: 15px;
+        }
+
+        .file-list {
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .file-item {
+            padding: 8px 12px;
+            cursor: pointer;
+            border-radius: 4px;
+            margin-bottom: 2px;
+            transition: all 0.3s ease;
+            border: 1px solid transparent;
+        }
+
+        .file-item:hover {
+            background: rgba(255, 7, 58, 0.2);
+            border-color: var(--cyber-red);
+        }
+
+        .file-item.active {
+            background: var(--cyber-red);
+            color: white;
+        }
+
+        .vulnerability-panel {
+            background: rgba(255, 7, 58, 0.1);
+            border-bottom: 1px solid var(--cyber-red);
+            padding: 15px;
+        }
+
+        .vuln-item {
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid var(--cyber-red);
+            border-radius: 5px;
+            padding: 10px;
+            margin-bottom: 10px;
+            transition: all 0.3s ease;
+        }
+
+        .vuln-item.discovered {
+            background: rgba(255, 7, 58, 0.2);
+            border-color: var(--cyber-green);
+        }
+
+        .vuln-item.fixed {
+            background: rgba(128, 128, 128, 0.2);
+            border-color: #666;
+            opacity: 0.6;
+        }
+
+        .ai-chat {
+            background: rgba(255, 7, 58, 0.1);
+            padding: 15px;
+            height: 300px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid var(--cyber-red);
+            border-radius: 5px;
+            padding: 10px;
+            margin-bottom: 10px;
+        }
+
+        .chat-input {
+            display: flex;
+            gap: 10px;
+        }
+
+        .chat-input input {
+            flex: 1;
+            background: rgba(0, 0, 0, 0.7);
+            border: 1px solid var(--cyber-red);
+            color: white;
+            padding: 8px 12px;
+            border-radius: 4px;
+        }
+
+        .btn-red {
+            background: var(--cyber-red);
+            border: none;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-red:hover {
+            background: #cc0000;
+            box-shadow: 0 0 10px rgba(255, 7, 58, 0.5);
+        }
+
+        .editor-container {
+            flex: 1;
+            position: relative;
+        }
+
+        .CodeMirror {
+            height: 100% !important;
+            background: var(--darker-bg) !important;
+            color: #fff !important;
+        }
+
+        .score-display {
+            background: rgba(255, 7, 58, 0.2);
+            padding: 10px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 1.2rem;
+        }
+
+        .exploit-tools {
+            background: rgba(255, 7, 58, 0.1);
+            border-bottom: 1px solid var(--cyber-red);
+            padding: 15px;
+        }
+
+        .tool-button {
+            background: rgba(255, 7, 58, 0.3);
+            border: 1px solid var(--cyber-red);
+            color: white;
+            padding: 8px 12px;
+            margin: 2px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+        }
+
+        .tool-button:hover {
+            background: var(--cyber-red);
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 5px;
+        }
+
+        .status-undiscovered { background: #666; }
+        .status-discovered { background: var(--cyber-red); }
+        .status-fixed { background: var(--cyber-green); }
+
+        .line-highlight {
+            background: rgba(255, 7, 58, 0.3) !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="red-header">
+        <h1>
+            <i class="fas fa-user-ninja"></i>
+            RED TEAM - OFFENSIVE SECURITY
+            <span class="ms-auto">
+                <span id="redScore">0</span> points
+                <button class="btn btn-sm btn-outline-light ms-3" onclick="window.location.href='/team_selection'">
+                    <i class="fas fa-exchange-alt"></i> Switch Teams
+                </button>
+            </span>
+        </h1>
+    </div>
+
+    <div class="main-container">
+        <div class="sidebar">
+            <!-- Score Display -->
+            <div class="score-display">
+                <i class="fas fa-crosshairs"></i> RED TEAM SCORE: <span id="sidebarScore">0</span>
+            </div>
+
+            <!-- File Explorer -->
+            <div class="file-explorer">
+                <h5><i class="fas fa-folder"></i> Target Files</h5>
+                <div class="file-list" id="fileList">
+                    <!-- Files will be loaded here -->
+                </div>
+            </div>
+
+            <!-- Exploit Tools -->
+            <div class="exploit-tools">
+                <h5><i class="fas fa-tools"></i> Exploit Tools</h5>
+                <button class="tool-button" onclick="insertPayload('sql')">
+                    <i class="fas fa-database"></i> SQL Injection
+                </button>
+                <button class="tool-button" onclick="insertPayload('xss')">
+                    <i class="fas fa-code"></i> XSS Payload
+                </button>
+                <button class="tool-button" onclick="insertPayload('cmd')">
+                    <i class="fas fa-terminal"></i> Command Injection
+                </button>
+                <button class="tool-button" onclick="scanCurrentFile()">
+                    <i class="fas fa-search"></i> Scan File
+                </button>
+            </div>
+
+            <!-- Vulnerability Panel -->
+            <div class="vulnerability-panel">
+                <h5><i class="fas fa-bug"></i> Target Vulnerabilities</h5>
+                <div id="vulnerabilityList">
+                    <!-- Vulnerabilities will be loaded here -->
+                </div>
+            </div>
+
+            <!-- AI Chat -->
+            <div class="ai-chat">
+                <h5><i class="fas fa-robot"></i> Red AI Assistant</h5>
+                <div class="chat-messages" id="chatMessages">
+                    <div style="color: var(--cyber-red);">
+                        <strong>Red AI:</strong> Welcome, red team operative! I'm here to help you find and exploit vulnerabilities. 
+                        Ask me about specific attack vectors, payload crafting, or vulnerability analysis.
+                    </div>
+                </div>
+                <div class="chat-input">
+                    <input type="text" id="chatInput" placeholder="Ask Red AI for exploitation help..." 
+                           onkeypress="if(event.key==='Enter') sendMessage()">
+                    <button class="btn-red" onclick="sendMessage()">
+                        <i class="fas fa-paper-plane"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="code-area">
+            <div class="editor-container">
+                <textarea id="codeEditor"></textarea>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/codemirror.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/mode/python/python.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/mode/htmlmixed/htmlmixed.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/mode/xml/xml.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/mode/javascript/javascript.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/mode/css/css.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/addon/search/search.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/addon/search/searchcursor.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/addon/dialog/dialog.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/addon/dialog/dialog.min.css"></script>
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="/static/js/red_team.js"></script>
+</body>
+</html>

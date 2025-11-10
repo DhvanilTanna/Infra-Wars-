@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block title %}Register - SecureShop{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h4>Create Account</h4>
+            </div>
+            <div class="card-body">
+                {% if error %}
+                <div class="alert alert-danger">{{ error }}</div>
+                {% endif %}
+                
+                <form method="POST">
+                    <div class="mb-3">
+                        <label for="username" class="form-label">Username</label>
+                        <input type="text" class="form-control" id="username" name="username" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="email" class="form-label">Email</label>
+                        <input type="email" class="form-control" id="email" name="email" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="password" class="form-label">Password</label>
+                        <input type="password" class="form-control" id="password" name="password" required>
+                    </div>
+                    <button type="submit" class="btn btn-success w-100">Register</button>
+                </form>
+                
+                <div class="text-center mt-3">
+                    <p>Already have an account? <a href="{{ url_for('login') }}">Login here</a></p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Vulnerability Hints -->
+        <div class="card mt-4 border-warning">
+            <div class="card-header bg-warning">
+                <h6>🚨 Security Issues in Registration</h6>
+            </div>
+            <div class="card-body">
+                <p><strong>For Red Team:</strong></p>
+                <ul>
+                    <li>No input validation - try XSS payloads in username/email</li>
+                    <li>Weak password requirements</li>
+                    <li>No email verification</li>
+                </ul>
+                <p><strong>For Blue Team:</strong></p>
+                <ul>
+                    <li>Add input sanitization and validation</li>
+                    <li>Implement password strength requirements</li>
+                    <li>Add email verification process</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,32 @@
+{
+  "name": "terraform-pvp-game",
+  "version": "1.0.0",
+  "description": "Multiplayer PvP Terraform debugging game",
+  "main": "server/index.js",
+  "scripts": {
+    "dev": "concurrently \"npm run server\" \"npm run client\"",
+    "server": "nodemon server/index.js",
+    "client": "cd client && npm start",
+    "build": "cd client && npm run build",
+    "install-all": "npm install && cd client && npm install"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "socket.io": "^4.7.2",
+    "cors": "^2.8.5",
+    "uuid": "^9.0.0"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.1",
+    "concurrently": "^8.2.0"
+  },
+  "keywords": [
+    "terraform",
+    "pvp",
+    "multiplayer",
+    "game",
+    "devops"
+  ],
+  "author": "Infra Wars",
+  "license": "MIT"
+}

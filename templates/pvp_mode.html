@@ -1,0 +1,1351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Player vs Player Mode - {{ technology|default("terraform")|title }} Arena</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/static/css/style.css">
+    <style>
+        .pvp-header {
+            font-family: 'Orbitron', monospace;
+            font-size: 2.2rem;
+            font-weight: 900;
+            color: var(--blue-primary);
+            text-shadow: 0 0 20px var(--blue-glow);
+            text-align: center;
+            margin: 2rem 0 1.5rem 0;
+            position: relative;
+        }
+        .home-link {
+            position: absolute;
+            left: 2rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-secondary);
+            font-size: 1.5rem;
+            transition: color 0.3s ease;
+        }
+        .home-link:hover {
+            color: var(--blue-primary);
+        }
+
+        /* VS Code-like Layout */
+        .vscode-layout {
+            display: flex;
+            height: calc(100vh - 150px);
+            background: #1e1e1e;
+            border: 1px solid #333;
+        }
+
+        /* Left Sidebar */
+        .left-sidebar {
+            width: 300px;
+            background: #252526;
+            border-right: 1px solid #333;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Center Code Editor */
+        .center-editor {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: #1e1e1e;
+        }
+
+        /* Right Chat Panel */
+        .right-chat {
+            width: 350px;
+            background: #252526;
+            border-left: 1px solid #333;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Team Stats Panel */
+        .team-stats-panel {
+            padding: 1rem;
+            border-bottom: 1px solid #333;
+        }
+
+        .team-score {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.5rem;
+            padding: 0.5rem;
+            border-radius: 4px;
+        }
+
+        .red-team {
+            background: rgba(255, 0, 64, 0.1);
+            border-left: 3px solid var(--red-primary);
+        }
+
+        .blue-team {
+            background: rgba(0, 212, 255, 0.1);
+            border-left: 3px solid var(--blue-primary);
+        }
+
+        /* Game Rules Panel */
+        .rules-panel {
+            padding: 1rem;
+            border-bottom: 1px solid #333;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .rules-title {
+            color: var(--yellow-warning);
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+        }
+
+        .rule-item {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.3rem;
+        }
+
+        /* File Explorer */
+        .file-explorer-panel {
+            flex: 1;
+            padding: 1rem;
+            overflow-y: auto;
+        }
+
+        .explorer-title {
+            color: var(--blue-primary);
+            font-weight: bold;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .file-tree {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .file-item {
+            padding: 0.5rem;
+            cursor: pointer;
+            border-radius: 4px;
+            margin-bottom: 2px;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: background 0.2s;
+        }
+
+        .file-item:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .file-item.active {
+            background: var(--blue-primary);
+            color: #000;
+        }
+
+        /* Code Editor Tabs */
+        .editor-tabs {
+            background: #2d2d30;
+            border-bottom: 1px solid #333;
+            display: flex;
+            align-items: center;
+            min-height: 35px;
+        }
+
+        .editor-tab {
+            padding: 0.5rem 1rem;
+            background: #2d2d30;
+            border-right: 1px solid #333;
+            color: var(--text-secondary);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .editor-tab.active {
+            background: #1e1e1e;
+            color: var(--text-primary);
+        }
+
+        /* Code Editor */
+        .code-editor {
+            flex: 1;
+            background: #1e1e1e;
+            color: #d4d4d4;
+            font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+            font-size: 14px;
+            line-height: 1.5;
+            padding: 1rem;
+            overflow: auto;
+            white-space: pre;
+        }
+
+        /* Chat Panels */
+        .chat-container {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+
+        .chat-tabs {
+            display: flex;
+            background: #2d2d30;
+            border-bottom: 1px solid #333;
+        }
+
+        .chat-tab {
+            flex: 1;
+            padding: 0.75rem;
+            text-align: center;
+            cursor: pointer;
+            border-right: 1px solid #333;
+            transition: background 0.2s;
+            font-size: 0.9rem;
+        }
+
+        .chat-tab.active {
+            background: #252526;
+            color: var(--blue-primary);
+        }
+
+        .chat-tab.opponent {
+            color: var(--red-primary);
+        }
+
+        .chat-tab.ai {
+            color: var(--green-success);
+        }
+
+        .chat-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 1rem;
+        }
+
+        .chat-messages {
+            flex: 1;
+            background: #1e1e1e;
+            border: 1px solid #333;
+            border-radius: 4px;
+            padding: 0.5rem;
+            overflow-y: auto;
+            margin-bottom: 1rem;
+            max-height: 300px;
+            font-size: 0.85rem;
+        }
+
+        .chat-input-area {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .chat-input {
+            flex: 1;
+            background: #1e1e1e;
+            border: 1px solid #333;
+            border-radius: 4px;
+            padding: 0.5rem;
+            color: var(--text-primary);
+            font-size: 0.9rem;
+        }
+
+        .send-btn {
+            background: var(--blue-primary);
+            border: none;
+            color: #fff;
+            padding: 0.5rem 1rem;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        /* Timer */
+        .timer-display {
+            background: #2d2d30;
+            padding: 1rem;
+            text-align: center;
+            border-bottom: 1px solid #333;
+            font-family: 'Orbitron', monospace;
+            font-size: 1.2rem;
+            color: var(--yellow-warning);
+        }
+
+        /* Room Setup */
+        .room-setup {
+            max-width: 600px;
+            margin: 0 auto;
+            text-align: center;
+            background: var(--dark-panel);
+            padding: 2rem;
+            border-radius: 8px;
+            border: 1px solid var(--dark-border);
+        }
+
+        .room-input {
+            background: #1a1a1a;
+            border: 1px solid var(--dark-border);
+            border-radius: 4px;
+            padding: 0.8rem;
+            color: var(--text-primary);
+            width: 100%;
+            margin-bottom: 1rem;
+        }
+
+        .team-selection {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            margin: 1rem 0;
+        }
+
+        .team-btn {
+            padding: 1rem 2rem;
+            border: 2px solid;
+            border-radius: 8px;
+            background: transparent;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        .team-btn.red {
+            border-color: var(--red-primary);
+            color: var(--red-primary);
+        }
+
+        .team-btn.blue {
+            border-color: var(--blue-primary);
+            color: var(--blue-primary);
+        }
+
+        .team-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .btn-primary {
+            background: var(--blue-primary);
+            border: none;
+            color: #fff;
+            padding: 0.5rem 1rem;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .btn-success {
+            background: var(--green-success);
+            border: none;
+            color: #000;
+            padding: 0.5rem 1rem;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        /* Bug Counter */
+        .bug-counter {
+            background: #2d2d30;
+            padding: 0.5rem 1rem;
+            text-align: center;
+            border-bottom: 1px solid #333;
+            font-size: 0.9rem;
+            color: var(--yellow-warning);
+        }
+        .code-editor {
+            flex: 1;
+            background: #1e1e1e;
+            color: #d4d4d4;
+            font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+            font-size: 14px;
+            line-height: 1.5;
+            padding: 1rem;
+            overflow: auto;
+            white-space: pre;
+        }
+
+        /* Chat Panels */
+        .chat-container {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+
+        .chat-tabs {
+            display: flex;
+            background: #2d2d30;
+            border-bottom: 1px solid #333;
+        }
+
+        .chat-tab {
+            flex: 1;
+            padding: 0.75rem;
+            text-align: center;
+            cursor: pointer;
+            border-right: 1px solid #333;
+            transition: background 0.2s;
+        }
+
+        .chat-tab.active {
+            background: #252526;
+            color: var(--blue-primary);
+        }
+
+        .chat-tab.opponent {
+            color: var(--red-primary);
+        }
+
+        .chat-tab.ai {
+            color: var(--green-success);
+        }
+
+        .chat-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 1rem;
+        }
+
+        .chat-messages {
+            flex: 1;
+            background: #1e1e1e;
+            border: 1px solid #333;
+            border-radius: 4px;
+            padding: 0.5rem;
+            overflow-y: auto;
+            margin-bottom: 1rem;
+            max-height: 300px;
+        }
+
+        .chat-input-area {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .chat-input {
+            flex: 1;
+            background: #1e1e1e;
+            border: 1px solid #333;
+            border-radius: 4px;
+            padding: 0.5rem;
+            color: var(--text-primary);
+        }
+
+        .send-btn {
+            background: var(--blue-primary);
+            border: none;
+            color: #fff;
+            padding: 0.5rem 1rem;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        /* Timer */
+        .timer-display {
+            background: #2d2d30;
+            padding: 1rem;
+            text-align: center;
+            border-bottom: 1px solid #333;
+            font-family: 'Orbitron', monospace;
+            font-size: 1.2rem;
+            color: var(--yellow-warning);
+        }
+
+        /* Room Setup */
+        .room-setup {
+            max-width: 600px;
+            margin: 0 auto;
+            text-align: center;
+            background: var(--dark-panel);
+            padding: 2rem;
+            border-radius: 8px;
+            border: 1px solid var(--dark-border);
+        }
+
+        .room-input {
+            background: #1a1a1a;
+            border: 1px solid var(--dark-border);
+            border-radius: 4px;
+            padding: 0.8rem;
+            color: var(--text-primary);
+            width: 100%;
+            margin-bottom: 1rem;
+        }
+
+        .room-created-panel {
+            background: #1e3a1e;
+            border: 2px solid #4caf50;
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-top: 1rem;
+        }
+
+        .success-message {
+            color: #4caf50;
+            font-size: 1.2rem;
+            font-weight: bold;
+            text-align: center;
+            margin-bottom: 1rem;
+        }
+
+        .room-id-display label {
+            color: #fff;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+            display: block;
+        }
+
+        .room-id-copy {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .room-id-copy input {
+            flex: 1;
+            padding: 0.75rem;
+            border: 2px solid #4caf50;
+            border-radius: 8px;
+            background: #2d2d30;
+            color: #fff;
+            font-size: 1.1rem;
+            font-weight: bold;
+            text-align: center;
+        }
+
+        .copy-btn {
+            padding: 0.75rem 1rem;
+            background: #4caf50;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.3s;
+        }
+
+        .copy-btn:hover {
+            background: #45a049;
+        }
+
+        .share-message {
+            color: #ccc;
+            text-align: center;
+            font-style: italic;
+            margin: 0;
+        }
+
+        .team-selection {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            margin: 1rem 0;
+        }
+
+        .team-btn {
+            padding: 1rem 2rem;
+            border: 2px solid;
+            border-radius: 8px;
+            background: transparent;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        .team-btn.red {
+            border-color: var(--red-primary);
+            color: var(--red-primary);
+        }
+
+        .team-btn.blue {
+            border-color: var(--blue-primary);
+            color: var(--blue-primary);
+        }
+
+        .team-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .btn-primary {
+            background: var(--blue-primary);
+            border: none;
+            color: #fff;
+            padding: 0.5rem 1rem;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .btn-success {
+            background: var(--green-success);
+            border: none;
+            color: #000;
+            padding: 0.5rem 1rem;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        /* Enhanced AI Response Styles */
+        .message.valid-response {
+            background-color: #d4edda !important;
+            border-left: 4px solid #28a745 !important;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        .message.invalid-response {
+            background-color: #f8d7da !important;
+            border-left: 4px solid #dc3545 !important;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        .response-status {
+            font-weight: bold;
+            margin-bottom: 8px;
+            padding: 4px 8px;
+            border-radius: 4px;
+            background-color: rgba(0,0,0,0.05);
+            font-size: 0.9em;
+        }
+
+        .response-message {
+            line-height: 1.4;
+            color: #333;
+        }
+
+        .emoji {
+            font-size: 1.1em;
+            margin-right: 2px;
+        }
+
+        .ai-message .message-header {
+            color: #495057;
+            font-weight: 600;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .ai-message .timestamp {
+            font-size: 0.85em;
+            color: #6c757d;
+            font-weight: normal;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        /* Enhanced message styling */
+        .message.system {
+            background-color: #e3f2fd;
+            border-left: 4px solid #2196f3;
+        }
+
+        .message.error {
+            background-color: #ffebee;
+            border-left: 4px solid #f44336;
+        }
+
+        .message.success {
+            background-color: #e8f5e8;
+            border-left: 4px solid #4caf50;
+        }
+    </style>
+</head>
+<body style="background: var(--dark-bg); min-height: 100vh; background-image: radial-gradient(circle at 20% 80%, rgba(255, 0, 64, 0.1) 0%, transparent 50%), radial-gradient(circle at 80% 20%, rgba(0, 212, 255, 0.1) 0%, transparent 50%), linear-gradient(135deg, #0a0a0a 0%, #1a1a1a 100%); background-attachment: fixed;">
+
+<div class="container-fluid">
+    <div class="pvp-header">
+        <a href="/" class="home-link" title="Back to Home"><i class="fas fa-home"></i></a>
+        <span><i class="fas fa-users"></i> Player vs Player Mode - {{ technology|default("terraform")|title }}</span>
+    </div>
+
+    <!-- Room Setup Screen -->
+    <div id="room-setup" class="room-setup">
+        <div class="uniform-panel">
+            <div class="panel-title text-blue">
+                <i class="fas fa-door-open"></i> Join Battle Arena
+            </div>
+
+            <div class="mb-4">
+                <button class="btn-primary" onclick="createRoom()">
+                    <i class="fas fa-plus"></i> Create New Room
+                </button>
+            </div>
+
+            <div class="mb-4">
+                <input type="text" id="player-name-input" class="room-input" placeholder="Enter Your Name" maxlength="20" required>
+                <input type="text" id="room-id-input" class="room-input" placeholder="Enter Room ID to Join">
+                <div class="team-selection">
+                    <button class="team-btn red" onclick="selectTeam('red')">
+                        <i class="fas fa-sword"></i> RED TEAM (ATTACK)
+                    </button>
+                    <button class="team-btn blue" onclick="selectTeam('blue')">
+                        <i class="fas fa-shield-alt"></i> BLUE TEAM (DEFENSE)
+                    </button>
+                </div>
+                <button class="btn-success" onclick="joinRoom()">
+                    <i class="fas fa-sign-in-alt"></i> Join Battle
+                </button>
+            </div>
+
+            <div id="room-status" style="display: none;">
+                <p>Room ID: <span id="current-room-id"></span></p>
+                <p>Your Team: <span id="current-team"></span></p>
+                <p id="waiting-message">Waiting for opponent...</p>
+            </div>
+
+            <!-- Room Created Display -->
+            <div id="room-created" style="display: none;" class="room-created-panel">
+                <div class="success-message">
+                    <i class="fas fa-check-circle"></i> Room Created Successfully!
+                </div>
+                <div class="room-id-display">
+                    <label>Room ID:</label>
+                    <div class="room-id-copy">
+                        <input type="text" id="created-room-id" readonly>
+                        <button onclick="copyRoomId()" class="copy-btn">
+                            <i class="fas fa-copy"></i> Copy
+                        </button>
+                    </div>
+                </div>
+                <p class="share-message">Share this Room ID with your opponent to start the battle!</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Game Screen -->
+    <div id="game-screen" style="display: none;">
+        <div class="vscode-layout">
+            <!-- Left Sidebar -->
+            <div class="left-sidebar">
+                <!-- Timer -->
+                <div class="timer-display" id="timer">15:00</div>
+
+                <!-- Bug Counter -->
+                <div class="bug-counter">
+                    <i class="fas fa-bug"></i> Bugs Found: <span id="bugs-fixed">0</span>/8
+                </div>
+
+                <!-- Team Stats -->
+                <div class="team-stats-panel">
+                    <div class="team-score red-team">
+                        <span><i class="fas fa-sword"></i> RED TEAM</span>
+                        <span id="red-score">0</span>
+                    </div>
+                    <div class="team-score blue-team">
+                        <span><i class="fas fa-shield-alt"></i> BLUE TEAM</span>
+                        <span id="blue-score">0</span>
+                    </div>
+                </div>
+
+                <!-- File Explorer -->
+                <div class="file-explorer-panel">
+                    <div class="explorer-title">
+                        <i class="fas fa-folder-open"></i> Infrastructure Files
+                    </div>
+                    <ul class="file-tree" id="file-explorer">
+                        <!-- Files will be populated here -->
+                    </ul>
+                </div>
+
+                <!-- Game Rules -->
+                <div class="rules-panel">
+                    <div class="rules-title"><i class="fas fa-info-circle"></i> Game Rules</div>
+                    <div class="rule-item">• Red Team: Find and exploit vulnerabilities</div>
+                    <div class="rule-item">• Blue Team: Fix security issues</div>
+                    <div class="rule-item">• Submit suggestions via chat</div>
+                    <div class="rule-item">• 3 tries per player maximum</div>
+                    <div class="rule-item">• Points for correct suggestions</div>
+                    <div class="rule-item">• 8 bugs total to discover</div>
+                    <div class="rule-item">• 15 minutes time limit</div>
+                    <div class="rule-item">• Highest score wins!</div>
+                </div>
+            </div>
+
+            <!-- Center Code Editor -->
+            <div class="center-editor">
+                <!-- Editor Tabs -->
+                <div class="editor-tabs">
+                    <div class="editor-tab active" id="current-tab">
+                        <i class="fas fa-file-code"></i>
+                        <span id="current-file-name" data-default-file="">Loading...</span>
+                    </div>
+                </div>
+
+                <!-- Code Editor -->
+                <div class="code-editor" id="code-editor">
+# Terraform Infrastructure Configuration
+# GCP Foundation Landing Zone
+
+# This is a sample Terraform configuration
+# Select a file from the explorer to view its content
+
+resource "google_compute_network" "vpc_network" {
+  name                    = "terraform-network"
+  auto_create_subnetworks = false
+}
+
+resource "google_compute_subnetwork" "default" {
+  name          = "terraform-subnetwork"
+  ip_cidr_range = "10.0.1.0/24"
+  region        = "us-west1"
+  network       = google_compute_network.vpc_network.id
+}
+
+# More infrastructure components will be loaded...
+                </div>
+            </div>
+
+            <!-- Right Chat Panel -->
+            <div class="right-chat">
+                <div class="chat-container">
+                    <!-- Chat Tabs -->
+                    <div class="chat-tabs">
+                        <div class="chat-tab opponent active" id="opponent-tab" onclick="switchChat('opponent')">
+                            <i class="fas fa-users"></i> Opponent
+                        </div>
+                        <div class="chat-tab ai" id="ai-tab" onclick="switchChat('ai')">
+                            <i class="fas fa-robot"></i> AI Assistant
+                        </div>
+                    </div>
+
+                    <!-- Opponent Chat -->
+                    <div class="chat-content" id="opponent-chat">
+                        <div class="chat-messages" id="opponent-messages">
+                            <div style="color: var(--text-secondary); font-style: italic; text-align: center; margin-top: 2rem;">
+                                Waiting for opponent to join...
+                            </div>
+                        </div>
+                        <div class="chat-input-area">
+                            <input type="text" id="opponent-input" class="chat-input"
+                                   placeholder="Message your opponent..."
+                                   onkeypress="if(event.key==='Enter') sendOpponentMessage()">
+                            <button class="send-btn" onclick="sendOpponentMessage()">
+                                <i class="fas fa-paper-plane"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- AI Assistant Chat -->
+                    <div class="chat-content" id="ai-chat" style="display: none;">
+                        <div class="chat-messages" id="ai-messages">
+                            <div style="color: var(--green-success); margin-bottom: 0.5rem;">
+                                <strong>AI Assistant:</strong> Hello! I'm here to help you with cybersecurity strategies.
+                            </div>
+                            <div style="color: var(--text-secondary); font-size: 0.85rem;">
+                                Submit your attack/defense suggestions here. I'll validate them and award points for correct strategies.
+                            </div>
+                            <div style="color: var(--yellow-warning); font-size: 0.85rem; margin-top: 0.5rem;">
+                                <strong>Tries remaining:</strong> <span id="tries-remaining">3/3</span>
+                            </div>
+                        </div>
+                        <div class="chat-input-area">
+                            <input type="text" id="suggestion-input" class="chat-input"
+                                   placeholder="Enter your attack/defense suggestion..."
+                                   onkeypress="if(event.key==='Enter') sendAIMessage()">
+                            <button class="send-btn" id="submit-suggestion" onclick="sendAIMessage()">
+                                <i class="fas fa-brain"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Socket.IO and Game Logic -->
+<script src="https://cdn.socket.io/4.0.0/socket.io.min.js"></script>
+<script>
+    // Technology configuration
+    const technology = '{{ technology|default("terraform") }}';
+    const fileExtension = technology === 'kubernetes' ? '.yaml' : '.tf';
+    const defaultFileName = technology === 'kubernetes' ? 'deployment.yaml' : 'main.tf';
+
+    // Game state variables
+    let socket = null;
+    let currentRoom = null;
+    let playerTeam = null;
+    let playerName = '';
+    let sessionId = '';
+    let currentFile = null;
+    let files = {};
+    let vulnerabilities = [];
+    let triesRemaining = 3;
+    let selectedTeam = null;
+
+    // Initialize socket connection
+    function initSocket() {
+        socket = io();
+
+        // Socket event handlers
+        socket.on('room_created', function(data) {
+            if (data.success) {
+                currentRoom = data.room_id;
+                document.getElementById('created-room-id').value = data.room_id;
+                document.getElementById('room-created').style.display = 'block';
+                document.getElementById('current-room-id').textContent = data.room_id;
+                document.getElementById('room-status').style.display = 'block';
+            } else {
+                alert('Failed to create room: ' + data.message);
+            }
+        });
+
+        socket.on('join_success', function(data) {
+            currentRoom = data.room_id;
+            playerTeam = data.team;
+            document.getElementById('current-room-id').textContent = data.room_id;
+            document.getElementById('current-team').textContent = data.team.toUpperCase();
+            document.getElementById('room-status').style.display = 'block';
+        });
+
+        socket.on('join_error', function(data) {
+            alert('Error joining room: ' + data.message);
+        });
+
+        socket.on('room_status', function(data) {
+            if (data.red_player && data.blue_player) {
+                document.getElementById('waiting-message').textContent = 'Both players ready! Game starting...';
+            }
+        });
+
+        socket.on('game_started', function(data) {
+            document.getElementById('room-setup').style.display = 'none';
+            document.getElementById('game-screen').style.display = 'block';
+            addChatMessage('ai-messages', 'SYSTEM', data.message, 'system');
+            addChatMessage('opponent-messages', 'SYSTEM', 'Game started! Good luck!', 'system');
+            startTimer(data.timer);
+        });
+
+        socket.on('game_data', function(data) {
+            console.log('Received game data:', data);
+            files = data.files || {};
+            vulnerabilities = data.vulnerabilities || [];
+
+            updateFileExplorer();
+            updateVulnerabilities();
+
+            // Load first file by default
+            if (Object.keys(files).length > 0) {
+                const firstFile = Object.keys(files)[0];
+                selectFile(firstFile);
+            } else {
+                console.warn('No files received in game data');
+            }
+        });
+
+        socket.on('suggestion_result', function(data) {
+            const messageType = data.valid ? 'success' : 'error';
+
+            // Enhanced message formatting
+            let formattedMessage = data.message;
+            if (data.similarity_score > 0) {
+                formattedMessage += ` (${Math.round(data.similarity_score)}% match)`;
+            }
+            if (data.pattern_match) {
+                formattedMessage += ` - Pattern: ${data.pattern_match}`;
+            }
+
+            addChatMessage('ai-messages', 'AI Assistant', formattedMessage, messageType);
+
+            if (!data.valid) {
+                triesRemaining = data.tries_remaining;
+                updateTriesDisplay();
+            }
+        });
+
+        // Enhanced AI response handler
+        socket.on('ai_response', function(data) {
+            console.log('AI Response received:', data);
+
+            const aiMessages = document.getElementById('ai-messages');
+            if (aiMessages) {
+                const messageDiv = document.createElement('div');
+                messageDiv.className = `message ai-message ${data.valid ? 'valid-response' : 'invalid-response'}`;
+
+                const timestamp = data.timestamp || new Date().toLocaleTimeString();
+                const validIcon = data.valid ? '✅' : '❌';
+                const pointsText = data.points > 0 ? ` (+${data.points} points)` : '';
+                const similarityText = data.similarity_score > 0 ? ` (${Math.round(data.similarity_score)}% match)` : '';
+                const contextText = data.context ? ` [${data.context}]` : '';
+                const triesText = data.tries_remaining !== undefined ? ` (${data.tries_remaining} tries left)` : '';
+
+                // Format message with better styling
+                let formattedMessage = data.message;
+                if (formattedMessage) {
+                    // Convert markdown-style formatting to HTML
+                    formattedMessage = formattedMessage
+                        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                        .replace(/🔴|🔵|💡|🔍|🛡️|🚨|⚠️|🔓|💾|👤|🔑|🌐|🚪|📝|💥|🔒|👥|📊|🔐|📈|🎯|🚫|🔄/g, '<span class="emoji">$&</span>')
+                        .replace(/\n/g, '<br>');
+                }
+
+                messageDiv.innerHTML = `
+                    <div class="message-header">
+                        <strong>🤖 AI Assistant ${data.team ? `(${data.team.toUpperCase()} Team)` : ''}</strong>
+                        <span class="timestamp">${timestamp}${contextText}${triesText}</span>
+                    </div>
+                    <div class="message-content">
+                        <div class="response-status">
+                            ${validIcon} ${data.valid ? 'VALID STRATEGY' : 'NEEDS IMPROVEMENT'}${pointsText}${similarityText}
+                        </div>
+                        <div class="response-message">
+                            ${formattedMessage}
+                        </div>
+                    </div>
+                `;
+
+                aiMessages.appendChild(messageDiv);
+                aiMessages.scrollTop = aiMessages.scrollHeight;
+
+                // Add visual feedback for valid/invalid responses
+                if (data.valid) {
+                    messageDiv.style.borderLeft = '4px solid #28a745';
+                    messageDiv.style.backgroundColor = '#d4edda';
+                } else {
+                    messageDiv.style.borderLeft = '4px solid #dc3545';
+                    messageDiv.style.backgroundColor = '#f8d7da';
+                }
+            }
+        });
+
+        socket.on('opponent_message', function(data) {
+            addChatMessage('opponent-messages', 'Opponent', data.message, 'opponent');
+        });
+
+        socket.on('opponent_message_received', function(data) {
+            addChatMessage('opponent-messages', data.sender || 'Opponent', data.message, 'opponent');
+        });
+
+        socket.on('score_update', function(data) {
+            console.log('Score update received:', data);
+            document.getElementById('red-score').textContent = data.red_score || 0;
+            document.getElementById('blue-score').textContent = data.blue_score || 0;
+
+            // Update vulnerabilities if provided
+            if (data.vulnerabilities) {
+                vulnerabilities = data.vulnerabilities;
+                updateVulnerabilities();
+            }
+        });
+
+        socket.on('timer_update', function(data) {
+            const minutes = Math.floor(data.time_remaining / 60);
+            const seconds = data.time_remaining % 60;
+            document.getElementById('timer').textContent =
+                `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        });
+
+        socket.on('score_update', function(data) {
+            document.getElementById('red-score').textContent = data.red_score;
+            document.getElementById('blue-score').textContent = data.blue_score;
+            document.getElementById('red-exploits').textContent = data.red_exploits;
+            document.getElementById('blue-bugs-fixed').textContent = data.blue_bugs_fixed;
+            document.getElementById('bugs-fixed').textContent = data.blue_bugs_fixed;
+
+            // Update vulnerabilities
+            vulnerabilities = data.vulnerabilities;
+            updateVulnerabilities();
+        });
+
+        socket.on('player_disconnected', function(data) {
+            addChatMessage('SYSTEM', data.message, 'error');
+        });
+    }
+
+    // Room management functions
+    function createRoom() {
+        if (!socket) initSocket();
+        socket.emit('create_room');
+    }
+
+    function selectTeam(team) {
+        selectedTeam = team;
+        document.querySelectorAll('.team-btn').forEach(btn => {
+            btn.style.background = 'transparent';
+        });
+        event.target.style.background = team === 'red' ? 'rgba(255, 0, 64, 0.2)' : 'rgba(0, 212, 255, 0.2)';
+    }
+
+    function joinRoom() {
+        const roomId = document.getElementById('room-id-input').value.trim();
+        const name = document.getElementById('player-name-input').value.trim();
+
+        if (!name) {
+            alert('Please enter your name');
+            return;
+        }
+        if (!roomId) {
+            alert('Please enter a room ID');
+            return;
+        }
+        if (!selectedTeam) {
+            alert('Please select a team');
+            return;
+        }
+
+        playerName = name;
+        sessionId = generateSessionId();
+
+        if (!socket) initSocket();
+        socket.emit('join_room', {
+            room_id: roomId,
+            team: selectedTeam,
+            player_name: playerName,
+            session_id: sessionId
+        });
+    }
+
+    // Game functions
+    function updateFileExplorer() {
+        const explorer = document.getElementById('file-explorer');
+        explorer.innerHTML = '';
+
+        console.log('Updating file explorer with files:', files);
+
+        if (!files || Object.keys(files).length === 0) {
+            explorer.innerHTML = '<li style="color: var(--text-secondary); font-style: italic;">No files loaded...</li>';
+            return;
+        }
+
+        Object.keys(files).forEach(filename => {
+            const fileItem = document.createElement('li');
+            fileItem.className = 'file-item';
+            fileItem.innerHTML = `<i class="fas fa-file-code"></i> ${filename}`;
+            fileItem.onclick = () => selectFile(filename);
+            explorer.appendChild(fileItem);
+        });
+
+        // Auto-select first file if none selected
+        if (Object.keys(files).length > 0 && !currentFile) {
+            selectFile(Object.keys(files)[0]);
+        }
+    }
+
+    function selectFile(filename) {
+        currentFile = filename;
+        document.getElementById('current-file-name').textContent = filename;
+        document.getElementById('code-editor').textContent = files[filename] || 'File content not available';
+
+        // Update active file styling
+        document.querySelectorAll('.file-item').forEach(item => {
+            item.classList.remove('active');
+            if (item.textContent.includes(filename)) {
+                item.classList.add('active');
+            }
+        });
+    }
+
+    // Chat system functions
+    function switchChat(chatType) {
+        // Update tab styling
+        document.querySelectorAll('.chat-tab').forEach(tab => {
+            tab.classList.remove('active');
+        });
+        document.getElementById(chatType + '-tab').classList.add('active');
+
+        // Show/hide chat content
+        document.getElementById('opponent-chat').style.display = chatType === 'opponent' ? 'flex' : 'none';
+        document.getElementById('ai-chat').style.display = chatType === 'ai' ? 'flex' : 'none';
+    }
+
+    function sendOpponentMessage() {
+        const input = document.getElementById('opponent-input');
+        const message = input.value.trim();
+
+        if (!message) return;
+
+        // Add message to opponent chat
+        addChatMessage('opponent-messages', 'You', message, 'player');
+
+        // Send to server
+        if (socket) {
+            socket.emit('opponent_message', {
+                message: message,
+                room_id: currentRoom
+            });
+        }
+
+        input.value = '';
+    }
+
+    function updateVulnerabilities() {
+        // Update bug counter
+        const bugsFixed = vulnerabilities.filter(v => v.fixed).length;
+        document.getElementById('bugs-fixed').textContent = bugsFixed;
+
+        // Log vulnerability status for debugging
+        console.log('Vulnerabilities updated:', vulnerabilities);
+    }
+
+    function submitSuggestion() {
+        const input = document.getElementById('suggestion-input');
+        const suggestion = input.value.trim();
+
+        if (!suggestion || triesRemaining <= 0) {
+            return;
+        }
+
+        // Add message to AI chat
+        addChatMessage('ai-messages', 'You', suggestion, 'player');
+
+        // Send suggestion to server with validation
+        if (socket) {
+            socket.emit('submit_suggestion', {
+                suggestion: suggestion,
+                team: playerTeam,
+                current_file: currentFile || defaultFileName,
+                file_content: files[currentFile] || files[defaultFileName] || ''
+            });
+        }
+
+        input.value = '';
+    }
+
+    function addChatMessage(containerId, sender, message, type = 'normal') {
+        const chatMessages = document.getElementById(containerId);
+        const messageDiv = document.createElement('div');
+        messageDiv.style.marginBottom = '0.5rem';
+        messageDiv.style.padding = '0.5rem';
+        messageDiv.style.borderRadius = '4px';
+        messageDiv.style.fontSize = '0.85rem';
+
+        if (type === 'system') {
+            messageDiv.style.background = 'rgba(255, 170, 0, 0.2)';
+            messageDiv.style.color = 'var(--yellow-warning)';
+        } else if (type === 'success') {
+            messageDiv.style.background = 'rgba(0, 255, 136, 0.2)';
+            messageDiv.style.color = 'var(--green-success)';
+        } else if (type === 'error') {
+            messageDiv.style.background = 'rgba(255, 0, 64, 0.2)';
+            messageDiv.style.color = 'var(--red-primary)';
+        } else if (type === 'player') {
+            messageDiv.style.color = 'var(--blue-primary)';
+        } else if (type === 'opponent') {
+            messageDiv.style.color = 'var(--red-primary)';
+        }
+
+        messageDiv.innerHTML = `<strong>${sender}:</strong> ${message}`;
+        chatMessages.appendChild(messageDiv);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    function updateTriesDisplay() {
+        document.getElementById('tries-remaining').textContent = `${triesRemaining}/3`;
+
+        if (triesRemaining <= 0) {
+            document.getElementById('suggestion-input').disabled = true;
+            document.getElementById('submit-suggestion').disabled = true;
+            addChatMessage('ai-messages', 'SYSTEM', 'No tries remaining! You cannot make more suggestions.', 'error');
+        }
+    }
+
+    function startTimer(seconds) {
+        let timeLeft = seconds;
+        const timerElement = document.getElementById('timer');
+
+        const timerInterval = setInterval(() => {
+            const minutes = Math.floor(timeLeft / 60);
+            const secs = timeLeft % 60;
+            timerElement.textContent = `${minutes}:${secs.toString().padStart(2, '0')}`;
+
+            if (timeLeft <= 0) {
+                clearInterval(timerInterval);
+                addChatMessage('SYSTEM', 'Time\'s up! Game over.', 'error');
+            }
+
+            timeLeft--;
+        }, 1000);
+    }
+
+    // Helper functions
+    function generateSessionId() {
+        return 'session_' + Math.random().toString(36).substr(2, 9) + '_' + Date.now();
+    }
+
+    function copyRoomId() {
+        const roomIdInput = document.getElementById('created-room-id');
+        roomIdInput.select();
+        roomIdInput.setSelectionRange(0, 99999);
+        document.execCommand('copy');
+
+        const copyBtn = document.querySelector('.copy-btn');
+        const originalText = copyBtn.innerHTML;
+        copyBtn.innerHTML = '<i class="fas fa-check"></i> Copied!';
+        copyBtn.style.background = '#45a049';
+
+        setTimeout(() => {
+            copyBtn.innerHTML = originalText;
+            copyBtn.style.background = '#4caf50';
+        }, 2000);
+    }
+
+    // Fix chat functionality
+    function sendOpponentMessage() {
+        const input = document.getElementById('opponent-input');
+        const message = input.value.trim();
+
+        if (!message || !socket) return;
+
+        addChatMessage('opponent-messages', playerName || 'You', message, 'player');
+
+        socket.emit('opponent_message', {
+            message: message,
+            room_id: currentRoom,
+            session_id: sessionId,
+            player_name: playerName
+        });
+
+        input.value = '';
+    }
+
+    function sendAIMessage() {
+        const input = document.getElementById('suggestion-input');
+        const message = input.value.trim();
+
+        if (!message || !socket) return;
+
+        addChatMessage('ai-messages', playerName || 'You', message, 'player');
+
+        socket.emit('submit_suggestion', {
+            suggestion: message,
+            room_id: currentRoom,
+            session_id: sessionId,
+            player_name: playerName,
+            team: playerTeam,
+            context: currentFile || defaultFileName
+        });
+
+        input.value = '';
+    }
+
+    // Initialize when page loads
+    document.addEventListener('DOMContentLoaded', function() {
+        // Set default file name based on technology
+        const fileNameElement = document.getElementById('current-file-name');
+        if (fileNameElement) {
+            fileNameElement.textContent = defaultFileName;
+        }
+
+        // Initialize socket connection when page loads
+        initSocket();
+    });
+</script>
+
+</body>
+</html>
+
+

@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block title %}SecureShop - Home{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12">
+        <h1>Welcome to SecureShop</h1>
+        <p class="lead">Your one-stop shop for electronics and gadgets!</p>
+        
+        <!-- Search Form -->
+        <div class="card mb-4">
+            <div class="card-body">
+                <form method="GET" action="{{ url_for('index') }}">
+                    <div class="input-group">
+                        <input type="text" class="form-control" name="search" 
+                               placeholder="Search products..." value="{{ search }}">
+                        <button class="btn btn-primary" type="submit">Search</button>
+                    </div>
+                </form>
+                
+                {% if search %}
+                <div class="vulnerability-hint mt-2">
+                    <strong>🔍 Search Query:</strong> {{ search }}
+                    <br><small>Hint: Try searching for <code>' OR '1'='1</code> to see all products</small>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Products Grid -->
+        <div class="row">
+            {% for product in products %}
+            <div class="col-md-4 mb-4">
+                <div class="card">
+                    <div class="card-body">
+                        <h5 class="card-title">{{ product[1] }}</h5>
+                        <p class="card-text">{{ product[2] }}</p>
+                        <p class="card-text">
+                            <strong>${{ "%.2f"|format(product[3]) }}</strong>
+                            <br><small class="text-muted">Stock: {{ product[4] }}</small>
+                        </p>
+                        
+                        {% if session.user_id %}
+                        <form method="POST" action="{{ url_for('create_order') }}">
+                            <input type="hidden" name="product_id" value="{{ product[0] }}">
+                            <div class="input-group mb-2">
+                                <input type="number" class="form-control" name="quantity" 
+                                       value="1" min="1" max="{{ product[4] }}">
+                                <button class="btn btn-success" type="submit">Add to Cart</button>
+                            </div>
+                        </form>
+                        {% else %}
+                        <p class="text-muted">Please <a href="{{ url_for('login') }}">login</a> to purchase</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        {% if not products %}
+        <div class="alert alert-info">
+            <h4>No products found</h4>
+            <p>Try a different search term or browse all products.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- SQL Injection Demo Section -->
+<div class="row mt-5">
+    <div class="col-md-12">
+        <div class="card border-warning">
+            <div class="card-header bg-warning">
+                <h5>🚨 Security Testing Area</h5>
+            </div>
+            <div class="card-body">
+                <p><strong>For Red Team:</strong> This search function is vulnerable to SQL injection.</p>
+                <p><strong>Example payloads to try:</strong></p>
+                <ul>
+                    <li><code>' OR '1'='1</code> - Show all products</li>
+                    <li><code>' UNION SELECT 1,username,email,password,5,'admin' FROM users--</code> - Extract user data</li>
+                    <li><code>' OR 1=1; DROP TABLE products;--</code> - Destructive payload (be careful!)</li>
+                </ul>
+                <p><strong>For Blue Team:</strong> Fix this by using parameterized queries instead of string concatenation.</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

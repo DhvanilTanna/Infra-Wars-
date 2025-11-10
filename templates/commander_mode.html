@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Commander Mode - Blue Team vs AI</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <style>
+        .edu-header {
+            font-family: 'Orbitron', monospace;
+            font-size: 2.2rem;
+            font-weight: 900;
+            color: var(--blue-primary);
+            text-shadow: 0 0 20px var(--blue-glow);
+            text-align: center;
+            margin: 2rem 0 1.5rem 0;
+            position: relative;
+        }
+        .home-link {
+            position: absolute;
+            left: 2rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-secondary);
+            font-size: 1.5rem;
+            transition: color 0.3s ease;
+        }
+        .home-link:hover {
+            color: var(--blue-primary);
+        }
+        .uniform-panel {
+            background: var(--dark-panel);
+            border: 1px solid var(--dark-border);
+            border-radius: 8px;
+            padding: 1.5em;
+            margin-bottom: 1.5em;
+            min-height: 300px;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+        .panel-title {
+            font-family: 'Orbitron', monospace;
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5em;
+        }
+        .panel-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        .code-block {
+            background: #1a1a1a;
+            border: 1px solid var(--dark-border);
+            border-radius: 4px;
+            padding: 1em;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85em;
+            max-height: 300px;
+            overflow-y: auto;
+            margin: 0.5em 0;
+            color: var(--text-secondary);
+            flex: 1;
+        }
+        .code-block pre { margin: 0; white-space: pre-wrap; word-wrap: break-word; }
+        .scoreboard { display: flex; justify-content: space-between; margin-bottom: 1em; font-size: 1.1em; }
+        .team-panel { min-height: 180px; height: 100%; }
+        .result { font-weight: bold; margin-top: 1em; text-align: center; font-size: 1.1em; color: var(--green-success); }
+        .round-header { font-family: 'Orbitron', monospace; font-size: 1.5rem; color: var(--text-primary); text-align: center; margin-bottom: 1.5rem; }
+        .status-indicator { display: inline-block; padding: 0.2em 0.6em; border-radius: 4px; font-size: 0.8em; font-weight: bold; }
+        .status-success { background: rgba(0, 255, 136, 0.2); color: var(--green-success); }
+        .status-failed { background: rgba(255, 0, 64, 0.2); color: var(--red-primary); }
+        .row-equal-height { display: flex; flex-wrap: wrap; }
+        .row-equal-height > [class*='col-'] { display: flex; flex-direction: column; }
+        .loading-spinner { text-align: center; padding: 2rem; color: var(--blue-primary); }
+        .loading-spinner i { animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .progress-container { width: 100%; background-color: var(--dark-border); border-radius: 5px; margin: 0 auto 2rem auto; position: relative; height: 30px; overflow: hidden; border: 1px solid #444; }
+        .progress-bar { height: 100%; background: linear-gradient(90deg, var(--blue-primary), var(--green-success)); width: 0%; transition: width 0.5s ease-in-out; }
+        .progress-text { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: var(--text-primary); font-weight: bold; font-family: 'Orbitron', monospace; text-shadow: 1px 1px 2px #000; }
+        #game-over-summary .team-panel { min-height: auto; padding: 1.5rem; }
+        #game-over-summary .stat-value { font-size: 2rem; }
+        #game-over-summary .stat-label { font-size: 0.9rem; }
+        #game-over-summary .nav-tabs { border-bottom: 1px solid var(--blue-primary); padding: 0 1.5rem; }
+        #game-over-summary .nav-link { background: transparent; border: 1px solid transparent; border-bottom: none; color: var(--text-secondary); margin-right: 5px; border-radius: 8px 8px 0 0; transition: all 0.3s ease; }
+        #game-over-summary .nav-link.active { background: var(--dark-panel); color: var(--blue-primary); border-color: var(--blue-primary); border-bottom-color: var(--dark-panel); }
+        #game-over-summary .nav-link:hover { color: var(--text-primary); border-color: var(--dark-border); }
+        #game-over-summary .tab-content { padding: 1.5rem; }
+        #game-log-content { height: 450px; overflow-y: auto; padding-right: 10px; }
+        #game-log-content .intel-message { animation: none; }
+        .commander-panel { border-left: 5px solid var(--blue-primary); }
+        .command-buttons { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-top: 1rem; }
+        @media (max-width: 768px) { .command-buttons { grid-template-columns: 1fr; } }
+        .debrief-panel { border-left: 5px solid var(--yellow-warning); }
+        .attack-panel { border-left: 5px solid var(--red-primary); }
+        .terminal { background: #0c0c0c; color: #00ff88; font-family: 'JetBrains Mono', monospace; padding: 1.5rem; border: 1px solid var(--dark-border); border-radius: 8px; height: 500px; overflow-y: auto; white-space: pre-wrap; word-wrap: break-word; }
+        .terminal-input-line { display: flex; align-items: center; }
+        .terminal-prompt { color: var(--blue-primary); margin-right: 0.5rem; }
+        .terminal-input { background: transparent; border: none; color: #00ff88; flex-grow: 1; outline: none; font-family: 'JetBrains Mono', monospace; }
+        .hypothesis-panel { border-left: 5px solid var(--yellow-warning); }
+        .hypothesis-form .form-label { color: var(--text-secondary); }
+        .hypothesis-form .form-control { background: #1a1a1a; border-color: var(--dark-border); color: var(--text-primary); }
+        .hypothesis-form .form-control:focus { background: #2a2a2a; border-color: var(--blue-primary); box-shadow: 0 0 10px var(--blue-glow); color: var(--text-primary); }
+    </style>
+</head>
+<body style="background: var(--dark-bg); min-height: 100vh;">
+    <div class="container-fluid">
+        <div class="edu-header">
+            <a href="/" class="home-link" title="Back to Home"><i class="fas fa-home"></i></a>
+            <span><i class="fas fa-user-shield"></i> Commander Mode</span>
+        </div>
+        <div class="progress-container">
+            <div class="progress-bar" id="round-progress-bar"></div>
+            <div class="progress-text" id="round-progress-text">Round 0 / 10</div>
+        </div>
+        <div class="row mb-4">
+            <div class="col-md-6">
+                <div class="team-panel blue-team cyber-panel mb-3">
+                    <div class="panel-header"><i class="fas fa-shield-alt text-blue"></i> YOUR BLUE TEAM</div>
+                    <div class="panel-content" id="blue-team-panel" style="font-size: 0.9rem; min-height: 80px;">
+                        <div class="scoreboard">
+                            <span class="text-blue"><b>Score:</b> 0</span><span class="text-blue"><b>Health:</b> 100%</span><span id="blue-team-budget" class="text-blue"><b>Budget:</b> $100</span>
+                        </div>
+                        <div class="text-blue"><b>Status:</b> Awaiting Your Command</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="team-panel red-team cyber-panel mb-3">
+                    <div class="panel-header"><i class="fas fa-skull text-red"></i> ENEMY RED AI</div>
+                    <div class="panel-content" id="red-team-panel" style="font-size: 0.9rem; min-height: 80px;">
+                        <div class="scoreboard">
+                            <span class="text-red"><b>Score:</b> 0</span>
+                        </div>
+                        <div class="text-red"><b>Status:</b> Preparing Attack</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="row justify-content-center">
+            <div class="col-lg-12">
+                <div id="main-content-panel" class="cyber-panel p-4 mb-4" style="min-height: 400px;">
+                    <!-- Game content will be injected here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="attack-overlay" class="attack-overlay d-none"><div class="attack-animation"><div class="attack-wave"></div><div class="attack-text">CYBER ATTACK DETECTED</div></div></div>
+    <div id="defense-overlay" class="defense-overlay d-none"><div class="defense-animation"><div class="defense-wave"></div><div class="defense-text">DEFENSE SYSTEMS ACTIVE</div></div></div>
+    <div id="game-over-overlay" class="game-over-overlay d-none"><div id="game-over-summary" class="cyber-panel" style="width: 90%; max-width: 800px; animation: fadeInUp 0.5s ease-out;"></div></div>
+
+    <audio id="attack-sound" src="/static/sounds/attack.mp3" preload="auto"></audio>
+    <audio id="defense-sound" src="/static/sounds/defense.mp3" preload="auto"></audio>
+    <audio id="win-sound" src="/static/sounds/round_win.mp3" preload="auto"></audio>
+    <audio id="lose-sound" src="/static/sounds/round_lose.mp3" preload="auto"></audio>
+    <audio id="draw-sound" src="/static/sounds/round_draw.mp3" preload="auto"></audio>
+
+    <script>
+        let history = [];
+        let currentRound = 0;
+        const maxRounds = 10;
+        let isActionInProgress = false;
+
+        const delay = ms => new Promise(res => setTimeout(res, ms));
+        const formatTerraformCode = code => code ? code.replace(/\\n/g, '\n').replace(/\\t/g, '    ') : 'No infrastructure data';
+
+        function updateBudget(newBudget) {
+            const budgetEl = document.getElementById('blue-team-budget');
+            if (budgetEl) {
+                budgetEl.innerHTML = `<b>Budget:</b> $${newBudget}`;
+            }
+        }
+
+        function updateTeamPanels(round) {
+            if (!round) return;
+            document.getElementById('blue-team-panel').innerHTML = `<div class="scoreboard"><span class="text-blue"><b>Score:</b> ${round.blue_score}</span><span class="text-blue"><b>Health:</b> ${round.system_health}%</span><span id="blue-team-budget" class="text-blue"><b>Budget:</b> $${round.budget || 100}</span></div><div class="text-blue"><b>Status:</b> Defending</div>`;
+            const lastAttackStatus = round.attack.success ? 'Succeeded' : 'Failed';
+            const lastAttackStatusClass = round.attack.success ? 'status-success' : 'status-failed';
+            document.getElementById('red-team-panel').innerHTML = `<div class="scoreboard"><span class="text-red"><b>Score:</b> ${round.red_score}</span><span class="text-red"><b>Last Attack:</b> <span class="status-indicator ${lastAttackStatusClass}">${lastAttackStatus}</span></span></div><div class="text-red"><b>Status:</b> Attacking</div>`;
+        }
+
+        function renderRound(round) {
+            updateTeamPanels(round);
+            updateProgressBar(round.round, maxRounds);
+            
+            document.getElementById('main-content-panel').innerHTML = `
+                <div class="round-header">Round ${round.round} Debrief</div>
+                <div class="row row-equal-height">
+                    <div class="col-md-6"><div class="uniform-panel"><div class="panel-title text-red"><i class="fas fa-crosshairs"></i> ATTACK DETAILS</div><div class="panel-content"><div><strong>Type:</strong> ${round.attack.attack_type || 'Unknown'}</div><div><strong>Success:</strong> <span class="status-indicator ${round.attack.success ? 'status-success' : 'status-failed'}">${round.attack.success ? 'SUCCESS' : 'FAILED'}</span></div><div><strong>Severity:</strong> ${round.attack.severity || 'N/A'}/10</div><div class="mt-2"><strong>Details:</strong><div class="text-secondary small">${round.attack.message || 'No details'}</div></div></div></div></div>
+                    <div class="col-md-6"><div class="uniform-panel"><div class="panel-title text-blue"><i class="fas fa-shield-alt"></i> DEFENSE DETAILS</div><div class="panel-content"><div><strong>Action:</strong> ${round.defense.defense_action || 'None'}</div><div><strong>Effectiveness:</strong> ${round.defense.effectiveness || 'N/A'}/10</div><div class="mt-2"><strong>Details:</strong><div class="text-secondary small">${round.defense.message || 'No details'}</div></div></div></div></div>
+                </div>
+                <div class="row row-equal-height">
+                    <div class="col-md-6"><div class="uniform-panel"><div class="panel-title text-green"><i class="fas fa-server"></i> INFRASTRUCTURE BEFORE</div><div class="code-block"><pre>${formatTerraformCode(round.infrastructure_before)}</pre></div></div></div>
+                    <div class="col-md-6"><div class="uniform-panel"><div class="panel-title text-green"><i class="fas fa-server"></i> INFRASTRUCTURE AFTER</div><div class="code-block"><pre>${formatTerraformCode(round.infrastructure_after)}</pre></div></div></div>
+                </div>
+                <div class="uniform-panel debrief-panel mt-3">
+                    <div class="panel-title text-yellow"><i class="fas fa-lightbulb"></i> COMMANDER'S DEBRIEF</div>
+                    <p class="text-secondary">${round.defense.debrief || "The AI provided no debrief for this action."}</p>
+                </div>
+                <div class="result text-center mt-3">
+                    <strong class="round-winner-text ${round.result.round_winner === 'Red Team' ? 'text-red glow-red' : round.result.round_winner.includes('Blue') ? 'text-blue glow-blue' : 'text-yellow'}">Round Winner: ${round.result.round_winner || 'Draw'}</strong>
+                </div>`;
+
+            if (round.system_health <= 0 || round.round >= maxRounds) {
+                setTimeout(showEndGameSummary, 2000);
+            } else {
+                document.getElementById('main-content-panel').insertAdjacentHTML('beforeend', `<div class="text-center mt-4"><button class="cyber-btn blue-btn" onclick="startNewRound()">Begin Round ${round.round + 1}</button></div>`);
+            }
+        }
+
+        function renderTerminal(initialOutput = "Type 'help' for a list of available commands.") {
+            const terminalDiv = document.getElementById('terminal');
+            if (terminalDiv) {
+                terminalDiv.innerHTML += `\n${initialOutput}`;
+                terminalDiv.scrollTop = terminalDiv.scrollHeight;
+            }
+        }
+
+        // Command mapping for quick reference and full command display
+        const commandMapping = {
+            'scan': 'scan network --full',
+            'check': 'check logs --recent',
+            'trace': 'trace ip --source',
+            'help': 'help'
+        };
+
+        function renderAnalysisPhase(data) {
+            document.getElementById('main-content-panel').innerHTML = `
+                <div class="round-header">Incident Alert!</div>
+                <div class="uniform-panel attack-panel">
+                    <div class="panel-title text-red"><i class="fas fa-exclamation-triangle"></i> ALERT</div>
+                    <p class="text-secondary">${data.alert}</p>
+                </div>
+                <div class="row mt-4">
+                    <div class="col-md-7">
+                        <div class="uniform-panel">
+                            <div class="panel-title text-blue"><i class="fas fa-terminal"></i> Analysis Terminal</div>
+                            <div id="terminal" class="terminal"></div>
+                            <div class="terminal-input-line mt-2">
+                                <span class="terminal-prompt">&gt;</span>
+                                <input type="text" id="terminal-input" class="terminal-input" placeholder="Enter command...">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-5">
+                        <div class="uniform-panel hypothesis-panel">
+                            <div class="panel-title text-yellow"><i class="fas fa-lightbulb"></i> Submit Threat Hypothesis</div>
+                            <form id="hypothesis-form" class="hypothesis-form">
+                                <div class="mb-3">
+                                    <label for="attack-vector" class="form-label">Suspected Attack Vector</label>
+                                    <input type="text" class="form-control" id="attack-vector" placeholder="e.g., Exposed Database Port">
+                                </div>
+                                <div class="mb-3">
+                                    <label for="compromised-asset" class="form-label">Suspected Compromised Asset</label>
+                                    <input type="text" class="form-control" id="compromised-asset" placeholder="e.g., db-instance-prod-01">
+                                </div>
+                                <div class="mb-3">
+                                    <label for="attacker-ip" class="form-label">Suspected Attacker IP</label>
+                                    <input type="text" class="form-control" id="attacker-ip" placeholder="e.g., 81.4.12.128">
+                                </div>
+                                <button type="submit" class="cyber-btn blue-btn w-100">Submit Hypothesis to Blue Team</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>`;
+            
+            renderTerminal(); // Initial help text
+            
+            document.getElementById('terminal-input').addEventListener('keypress', async function(e) {
+                if (e.key === 'Enter') {
+                    let command = e.target.value.trim();
+                    if (!command || isActionInProgress) return;
+                    
+                    isActionInProgress = true;
+                    renderTerminal(`\n> ${command}`);
+                    e.target.value = '';
+                    e.target.disabled = true;
+
+                    // Check if command is a short form and map to full command for display and execution
+                    if (commandMapping[command]) {
+                        renderTerminal(`Executing full command: ${commandMapping[command]}`);
+                        command = commandMapping[command];
+                    } else if (command === 'help') {
+                        renderTerminal(`Available commands:\n  - scan: scan network --full\n  - check: check logs --recent\n  - trace: trace ip --source\n  - help: show this help message`);
+                        e.target.disabled = false;
+                        e.target.focus();
+                        isActionInProgress = false;
+                        return;
+                    }
+
+                    const response = await fetch('/commander/run_command', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ command }) });
+                    const data = await response.json();
+                    
+                    updateBudget(data.budget);
+                    renderTerminal(data.output);
+                    
+                    e.target.disabled = false;
+                    e.target.focus();
+                    isActionInProgress = false;
+                }
+            });
+
+            document.getElementById('hypothesis-form').addEventListener('submit', async function(e) {
+                e.preventDefault();
+                if (isActionInProgress) return;
+                isActionInProgress = true;
+
+                const hypothesis = {
+                    vector: document.getElementById('attack-vector').value,
+                    asset: document.getElementById('compromised-asset').value,
+                    source_ip: document.getElementById('attacker-ip').value
+                };
+
+                executeRound(hypothesis);
+            });
+        }
+
+        async function startNewRound() {
+            if (isActionInProgress) return;
+            isActionInProgress = true;
+
+            const contentPanel = document.getElementById('main-content-panel');
+            contentPanel.innerHTML = `<div class="loading-spinner"><i class="fas fa-spinner fa-2x"></i><div style="margin-top: 1rem;">Generating Round ${currentRound + 1}...</div></div>`;
+
+            try {
+                const response = await fetch('/commander/start_round', { method: 'POST' });
+                if (!response.ok) throw new Error(`Server error: ${response.statusText}`);
+                const roundStartData = await response.json();
+                if (roundStartData.error) throw new Error(roundStartData.error);
+
+                updateTeamPanels(roundStartData);
+                renderAnalysisPhase(roundStartData);
+            } catch (error) {
+                console.error('Error starting round:', error);
+                contentPanel.innerHTML = `<div class="result text-red">Error starting round: ${error.message}. Please try again.</div><div class="text-center mt-4"><button class="cyber-btn" onclick="startNewRound()">Retry</button></div>`;
+            } finally {
+                isActionInProgress = false;
+            }
+        }
+
+        async function executeRound(hypothesis) {
+            const contentPanel = document.getElementById('main-content-panel');
+            contentPanel.innerHTML = `<div class="loading-spinner"><i class="fas fa-spinner fa-2x"></i><div style="margin-top: 1rem;">Submitting hypothesis and executing defense...</div></div>`;
+
+            try {
+                const response = await fetch('/commander/submit_hypothesis', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(hypothesis) });
+                if (!response.ok) throw new Error(`Server error: ${response.statusText}`);
+                const roundData = await response.json();
+                if (roundData.error) throw new Error(roundData.error);
+
+                history.push(roundData);
+                currentRound++;
+
+                contentPanel.innerHTML = `<div class="round-header">Round ${currentRound} in Progress...</div><div class="loading-spinner"><i class="fas fa-crosshairs text-red"></i><div style="margin-top: 1rem;">Analyzing attack outcome...</div></div>`;
+                await delay(1500);
+                document.getElementById('attack-sound')?.play();
+                await delay(2000);
+                
+                contentPanel.innerHTML = `<div class="round-header">Round ${currentRound} in Progress...</div><div class="loading-spinner"><i class="fas fa-shield-alt text-blue"></i><div style="margin-top: 1rem;">Calculating defense results...</div></div>`;
+                await delay(1500);
+                document.getElementById('defense-sound')?.play();
+                await delay(2000);
+
+                renderRound(roundData);
+                playWinnerSound(roundData.result.round_winner);
+
+            } catch (error) {
+                console.error('Error executing round:', error);
+                contentPanel.innerHTML = `<div class="result text-red">Error executing round: ${error.message}. Please try again.</div>`;
+            } finally {
+                isActionInProgress = false;
+            }
+        }
+
+        function playWinnerSound(winnerName) {
+            const sound = winnerName === 'Red Team' ? 'lose-sound' : winnerName.includes('Blue') ? 'win-sound' : 'draw-sound';
+            document.getElementById(sound)?.play();
+        }
+
+        function updateProgressBar(current, max) {
+            const progressBar = document.getElementById('round-progress-bar');
+            const progressText = document.getElementById('round-progress-text');
+            if (progressBar && progressText) {
+                progressBar.style.width = `${Math.max(0, (current / max) * 100)}%`;
+                progressText.textContent = `Round ${current} / ${max}`;
+            }
+        }
+
+        async function showEndGameSummary() {
+            const winnerResponse = await fetch('/commander_mode_winner');
+            const winnerData = await winnerResponse.json();
+            const winner = winnerData.winner;
+            const finalState = history[history.length - 1];
+            const summaryPanel = document.getElementById('game-over-summary');
+            const overlay = document.getElementById('game-over-overlay');
+            let winnerClass = 'text-yellow', winnerIcon = 'fa-handshake';
+            if (winner.includes('Blue AI')) { winnerClass = 'text-blue glow-blue'; winnerIcon = 'fa-shield-alt'; }
+            else if (winner.includes('Red AI')) { winnerClass = 'text-red glow-red'; winnerIcon = 'fa-skull'; }
+            
+            let logHtml = '';
+            history.forEach(round => {
+                logHtml += `<div class="intel-message" style="margin-bottom: 0.5rem;"><div class="intel-header"><span class="intel-source">ROUND ${round.round}</span></div><div class="intel-content" style="font-size: 0.8rem; line-height: 1.3;"><p class="mb-1 text-red"><i class="fas fa-crosshairs fa-fw"></i> <strong>Attack:</strong> ${round.attack.attack_type} - ${round.attack.message}</p><p class="mb-1 text-blue"><i class="fas fa-shield-alt fa-fw"></i> <strong>Defense:</strong> ${round.defense.defense_action} - ${round.defense.message}</p><p class="mb-0 text-green"><i class="fas fa-trophy fa-fw"></i> <strong>Result:</strong> Round winner was ${round.result.round_winner}.</p></div></div>`;
+            });
+
+            summaryPanel.innerHTML = `
+                <div class="panel-header" style="font-size: 1.5rem; justify-content: center;"><i class="fas fa-flag-checkered"></i> MISSION COMPLETE</div>
+                <div class="panel-content p-0">
+                    <ul class="nav nav-tabs" id="summaryTab" role="tablist"><li class="nav-item" role="presentation"><button class="nav-link active" id="summary-tab" data-bs-toggle="tab" data-bs-target="#summary-tab-pane" type="button" role="tab" aria-controls="summary-tab-pane" aria-selected="true">Summary</button></li><li class="nav-item" role="presentation"><button class="nav-link" id="log-tab" data-bs-toggle="tab" data-bs-target="#log-tab-pane" type="button" role="tab" aria-controls="log-tab-pane" aria-selected="false">Game Log</button></li></ul>
+                    <div class="tab-content" id="summaryTabContent">
+                        <div class="tab-pane fade show active" id="summary-tab-pane" role="tabpanel" aria-labelledby="summary-tab" tabindex="0">
+                            <div class="text-center"><h2 class="my-3 ${winnerClass}" style="font-family: 'Orbitron', monospace;"><i class="fas ${winnerIcon}"></i> ${winner}</h2>
+                                <div class="row my-4"><div class="col-6 text-center"><div class="team-panel blue-team"><div class="team-header justify-content-center">BLUE TEAM</div><div class="stat-value">${finalState.blue_score}</div><div class="stat-label">FINAL SCORE</div></div></div><div class="col-6 text-center"><div class="team-panel red-team"><div class="team-header justify-content-center">RED TEAM</div><div class="stat-value">${finalState.red_score}</div><div class="stat-label">FINAL SCORE</div></div></div></div>
+                                <div class="row"><div class="col-md-6"><h4 class="mt-2">Score Progression</h4><div style="height: 250px; margin-top: 1rem;"><canvas id="score-chart"></canvas></div></div><div class="col-md-6"><h4 class="mt-2">System Health History</h4><div style="height: 250px; margin-top: 1rem;"><canvas id="health-chart"></canvas></div></div></div>
+                                <h4 class="mt-4">Final Statistics</h4>
+                                <ul class="list-group list-group-flush text-start"><li class="list-group-item bg-transparent text-white d-flex justify-content-between align-items-center"><span>Final System Health:</span> <strong>${finalState.system_health}%</strong></li><li class="list-group-item bg-transparent text-white d-flex justify-content-between align-items-center"><span>Vulnerabilities Exploited:</span> <strong>${finalState.vulnerabilities_found}</strong></li><li class="list-group-item bg-transparent text-white d-flex justify-content-between align-items-center"><span>Defenses Deployed:</span> <strong>${finalState.defenses_deployed}</strong></li></ul>
+                                <div class="d-flex justify-content-center gap-3 mt-4"><button class="cyber-btn blue-btn" onclick="restartGame()">Play Again</button><a href="/" class="cyber-btn red-btn" style="text-decoration: none;">Home</a></div>
+                            </div>
+                        </div>
+                        <div class="tab-pane fade" id="log-tab-pane" role="tabpanel" aria-labelledby="log-tab" tabindex="0"><div id="game-log-content" class="intelligence-feed">${logHtml}</div></div>
+                    </div>
+                </div>`;
+            overlay.classList.remove('d-none');
+            renderScoresChart();
+            renderHealthChart();
+        }
+
+        function renderScoresChart() {
+            const blueScoreData = history.map(r => r.blue_score); blueScoreData.unshift(0);
+            const redScoreData = history.map(r => r.red_score); redScoreData.unshift(0);
+            const roundLabels = history.map(r => `Round ${r.round}`); roundLabels.unshift('Start');
+            const ctx = document.getElementById('score-chart')?.getContext('2d');
+            if (!ctx) return;
+            new Chart(ctx, { type: 'line', data: { labels: roundLabels, datasets: [{ label: 'Blue Team Score', data: blueScoreData, borderColor: 'var(--blue-primary)', backgroundColor: 'var(--blue-glow)', tension: 0.3, fill: false }, { label: 'Red Team Score', data: redScoreData, borderColor: 'var(--red-primary)', backgroundColor: 'var(--red-glow)', tension: 0.3, fill: false }] }, options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { color: '#cccccc' }, grid: { color: 'rgba(255, 255, 255, 0.1)' } }, x: { ticks: { color: '#cccccc' }, grid: { color: 'rgba(255, 255, 255, 0.1)' } } }, plugins: { legend: { display: true, labels: { color: '#ffffff' } } } } });
+        }
+
+        function renderHealthChart() {
+            const healthData = history.map(r => r.system_health); healthData.unshift(100);
+            const roundLabels = history.map(r => `Round ${r.round}`); roundLabels.unshift('Start');
+            const ctx = document.getElementById('health-chart')?.getContext('2d');
+            if (!ctx) return;
+            new Chart(ctx, { type: 'line', data: { labels: roundLabels, datasets: [{ label: 'System Health %', data: healthData, borderColor: 'var(--blue-primary)', backgroundColor: 'var(--blue-glow)', tension: 0.3, fill: true }] }, options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, max: 100, ticks: { color: '#cccccc' }, grid: { color: 'rgba(255, 255, 255, 0.1)' } }, x: { ticks: { color: '#cccccc' }, grid: { color: 'rgba(255, 255, 255, 0.1)' } } }, plugins: { legend: { display: false } } } });
+        }
+
+        async function restartGame() {
+            try { await fetch('/commander_mode_reset'); } catch (error) { console.error("Failed to reset game session:", error); }
+            location.reload();
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const bootstrapScript = document.createElement('script');
+            bootstrapScript.src = 'https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js';
+            document.body.appendChild(bootstrapScript);
+            
+            updateProgressBar(0, maxRounds);
+            document.getElementById('main-content-panel').innerHTML = `<div class="text-center"><button class="cyber-btn blue-btn" onclick="startNewRound()">Begin Mission</button></div>`;
+        });
+    </script>
+</body>
+</html>
+
+            const contentPanel = document.getElementById('main-content-panel');
+            contentPanel.innerHTML = `<div class="loading-spinner"><i class="fas fa-spinner fa-2x"></i><div style="margin-top: 1rem;">Executing your command...</div></div>`;
+
+            try {
+                const response = await fetch('/commander/execute_round', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(chosenOption) });
+                if (!response.ok) throw new Error(`Server error: ${response.statusText}`);
+                const roundData = await response.json();
+                if (roundData.error) throw new Error(roundData.error);
+
+                history.push(roundData);
+                currentRound++;
+
+                contentPanel.innerHTML = `<div class="round-header">Round ${currentRound} in Progress...</div><div class="loading-spinner"><i class="fas fa-crosshairs text-red"></i><div style="margin-top: 1rem;">Analyzing attack outcome...</div></div>`;
+                await delay(1500);
+                document.getElementById('attack-sound')?.play();
+                await delay(2000);
+                
+                contentPanel.innerHTML = `<div class="round-header">Round ${currentRound} in Progress...</div><div class="loading-spinner"><i class="fas fa-shield-alt text-blue"></i><div style="margin-top: 1rem;">Calculating defense results...</div></div>`;
+                await delay(1500);
+                document.getElementById('defense-sound')?.play();
+                await delay(2000);
+
+                renderRound(roundData);
+                playWinnerSound(roundData.result.round_winner);
+
+            } catch (error) {
+                console.error('Error executing defense:', error);
+                contentPanel.innerHTML = `<div class="result text-red">Error executing defense: ${error.message}. Please try again.</div>`;
+            } finally {
+                isActionInProgress = false;
+            }
+        }
+
+        function playWinnerSound(winnerName) {
+            const sound = winnerName === 'Red Team' ? 'lose-sound' : winnerName.includes('Blue') ? 'win-sound' : 'draw-sound';
+            document.getElementById(sound)?.play();
+        }
+
+        function updateProgressBar(current, max) {
+            const progressBar = document.getElementById('round-progress-bar');
+            const progressText = document.getElementById('round-progress-text');
+            if (progressBar && progressText) {
+                progressBar.style.width = `${Math.max(0, (current / max) * 100)}%`;
+                progressText.textContent = `Round ${current} / ${max}`;
+            }
+        }
+
+        async function showEndGameSummary() {
+            const winnerResponse = await fetch('/commander_mode_winner');
+            const winnerData = await winnerResponse.json();
+            const winner = winnerData.winner;
+            const finalState = history[history.length - 1];
+            const summaryPanel = document.getElementById('game-over-summary');
+            const overlay = document.getElementById('game-over-overlay');
+            let winnerClass = 'text-yellow', winnerIcon = 'fa-handshake';
+            if (winner.includes('Blue AI')) { winnerClass = 'text-blue glow-blue'; winnerIcon = 'fa-shield-alt'; }
+            else if (winner.includes('Red AI')) { winnerClass = 'text-red glow-red'; winnerIcon = 'fa-skull'; }
+            
+            let logHtml = '';
+            history.forEach(round => {
+                logHtml += `<div class="intel-message" style="margin-bottom: 0.5rem;"><div class="intel-header"><span class="intel-source">ROUND ${round.round}</span></div><div class="intel-content" style="font-size: 0.8rem; line-height: 1.3;"><p class="mb-1 text-red"><i class="fas fa-crosshairs fa-fw"></i> <strong>Attack:</strong> ${round.attack.attack_type} - ${round.attack.message}</p><p class="mb-1 text-blue"><i class="fas fa-shield-alt fa-fw"></i> <strong>Defense:</strong> ${round.defense.defense_action} - ${round.defense.message}</p><p class="mb-0 text-green"><i class="fas fa-trophy fa-fw"></i> <strong>Result:</strong> Round winner was ${round.result.round_winner}.</p></div></div>`;
+            });
+
+            summaryPanel.innerHTML = `
+                <div class="panel-header" style="font-size: 1.5rem; justify-content: center;"><i class="fas fa-flag-checkered"></i> MISSION COMPLETE</div>
+                <div class="panel-content p-0">
+                    <ul class="nav nav-tabs" id="summaryTab" role="tablist"><li class="nav-item" role="presentation"><button class="nav-link active" id="summary-tab" data-bs-toggle="tab" data-bs-target="#summary-tab-pane" type="button" role="tab" aria-controls="summary-tab-pane" aria-selected="true">Summary</button></li><li class="nav-item" role="presentation"><button class="nav-link" id="log-tab" data-bs-toggle="tab" data-bs-target="#log-tab-pane" type="button" role="tab" aria-controls="log-tab-pane" aria-selected="false">Game Log</button></li></ul>
+                    <div class="tab-content" id="summaryTabContent">
+                        <div class="tab-pane fade show active" id="summary-tab-pane" role="tabpanel" aria-labelledby="summary-tab" tabindex="0">
+                            <div class="text-center"><h2 class="my-3 ${winnerClass}" style="font-family: 'Orbitron', monospace;"><i class="fas ${winnerIcon}"></i> ${winner}</h2>
+                                <div class="row my-4"><div class="col-6 text-center"><div class="team-panel blue-team"><div class="team-header justify-content-center">BLUE TEAM</div><div class="stat-value">${finalState.blue_score}</div><div class="stat-label">FINAL SCORE</div></div></div><div class="col-6 text-center"><div class="team-panel red-team"><div class="team-header justify-content-center">RED TEAM</div><div class="stat-value">${finalState.red_score}</div><div class="stat-label">FINAL SCORE</div></div></div></div>
+                                <div class="row"><div class="col-md-6"><h4 class="mt-2">Score Progression</h4><div style="height: 250px; margin-top: 1rem;"><canvas id="score-chart"></canvas></div></div><div class="col-md-6"><h4 class="mt-2">System Health History</h4><div style="height: 250px; margin-top: 1rem;"><canvas id="health-chart"></canvas></div></div></div>
+                                <h4 class="mt-4">Final Statistics</h4>
+                                <ul class="list-group list-group-flush text-start"><li class="list-group-item bg-transparent text-white d-flex justify-content-between align-items-center"><span>Final System Health:</span> <strong>${finalState.system_health}%</strong></li><li class="list-group-item bg-transparent text-white d-flex justify-content-between align-items-center"><span>Vulnerabilities Exploited:</span> <strong>${finalState.vulnerabilities_found}</strong></li><li class="list-group-item bg-transparent text-white d-flex justify-content-between align-items-center"><span>Defenses Deployed:</span> <strong>${finalState.defenses_deployed}</strong></li></ul>
+                                <div class="d-flex justify-content-center gap-3 mt-4"><button class="cyber-btn blue-btn" onclick="restartGame()">Play Again</button><a href="/" class="cyber-btn red-btn" style="text-decoration: none;">Home</a></div>
+                            </div>
+                        </div>
+                        <div class="tab-pane fade" id="log-tab-pane" role="tabpanel" aria-labelledby="log-tab" tabindex="0"><div id="game-log-content" class="intelligence-feed">${logHtml}</div></div>
+                    </div>
+                </div>`;
+            overlay.classList.remove('d-none');
+            renderScoresChart();
+            renderHealthChart();
+        }
+
+        function renderScoresChart() {
+            const blueScoreData = history.map(r => r.blue_score); blueScoreData.unshift(0);
+            const redScoreData = history.map(r => r.red_score); redScoreData.unshift(0);
+            const roundLabels = history.map(r => `Round ${r.round}`); roundLabels.unshift('Start');
+            const ctx = document.getElementById('score-chart')?.getContext('2d');
+            if (!ctx) return;
+            new Chart(ctx, { type: 'line', data: { labels: roundLabels, datasets: [{ label: 'Blue Team Score', data: blueScoreData, borderColor: 'var(--blue-primary)', backgroundColor: 'var(--blue-glow)', tension: 0.3, fill: false }, { label: 'Red Team Score', data: redScoreData, borderColor: 'var(--red-primary)', backgroundColor: 'var(--red-glow)', tension: 0.3, fill: false }] }, options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { color: '#cccccc' }, grid: { color: 'rgba(255, 255, 255, 0.1)' } }, x: { ticks: { color: '#cccccc' }, grid: { color: 'rgba(255, 255, 255, 0.1)' } } }, plugins: { legend: { display: true, labels: { color: '#ffffff' } } } } });
+        }
+
+        function renderHealthChart() {
+            const healthData = history.map(r => r.system_health); healthData.unshift(100);
+            const roundLabels = history.map(r => `Round ${r.round}`); roundLabels.unshift('Start');
+            const ctx = document.getElementById('health-chart')?.getContext('2d');
+            if (!ctx) return;
+            new Chart(ctx, { type: 'line', data: { labels: roundLabels, datasets: [{ label: 'System Health %', data: healthData, borderColor: 'var(--blue-primary)', backgroundColor: 'var(--blue-glow)', tension: 0.3, fill: true }] }, options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, max: 100, ticks: { color: '#cccccc' }, grid: { color: 'rgba(255, 255, 255, 0.1)' } }, x: { ticks: { color: '#cccccc' }, grid: { color: 'rgba(255, 255, 255, 0.1)' } } }, plugins: { legend: { display: false } } } });
+        }
+
+        async function restartGame() {
+            try { await fetch('/commander_mode_reset'); } catch (error) { console.error("Failed to reset game session:", error); }
+            location.reload();
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const bootstrapScript = document.createElement('script');
+            bootstrapScript.src = 'https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js';
+            document.body.appendChild(bootstrapScript);
+            
+            updateProgressBar(0, maxRounds);
+            document.getElementById('main-content-panel').innerHTML = `<div class="text-center"><button class="cyber-btn blue-btn" onclick="startNewRound()">Begin Mission</button></div>`;
+        });
+    </script>
+</body>
+</html>

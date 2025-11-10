@@ -1,0 +1,363 @@
+/* VS Code-like Layout Styles */
+.vscode-container {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: #0a0a0a;
+  color: #cccccc;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background-image:
+    radial-gradient(circle at 20% 80%, rgba(255, 0, 64, 0.05) 0%, transparent 50%),
+    radial-gradient(circle at 80% 20%, rgba(0, 212, 255, 0.05) 0%, transparent 50%);
+}
+
+/* Title Bar */
+.vscode-titlebar {
+  height: 35px;
+  background: #1a1a1a;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  border-bottom: 1px solid #333;
+}
+
+.titlebar-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.window-controls {
+  display: flex;
+  gap: 8px;
+}
+
+.control {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.control.close { background: #ff0040; }
+.control.minimize { background: #ffbd2e; }
+.control.maximize { background: #00d4ff; }
+
+.app-title {
+  font-size: 13px;
+  color: #00d4ff;
+  font-weight: 600;
+  font-family: 'Orbitron', monospace;
+}
+
+.titlebar-right {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.game-status {
+  display: flex;
+  align-items: center;
+}
+
+.opponent-status {
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.opponent-status.connected {
+  background: rgba(0, 255, 0, 0.1);
+  color: #00ff00;
+  border: 1px solid rgba(0, 255, 0, 0.3);
+}
+
+.opponent-status.waiting {
+  background: rgba(255, 255, 0, 0.1);
+  color: #ffff00;
+  border: 1px solid rgba(255, 255, 0, 0.3);
+  animation: pulse 2s infinite;
+}
+
+.score-display {
+  background: rgba(0, 212, 255, 0.1);
+  color: #00d4ff;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  border: 1px solid rgba(0, 212, 255, 0.3);
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+
+.timer {
+  font-size: 13px;
+  color: #4ec9b0;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.bugs-counter {
+  font-size: 13px;
+  color: #dcdcaa;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.leave-btn {
+  background: #0e639c;
+  color: white;
+  border: none;
+  padding: 4px 12px;
+  border-radius: 3px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.leave-btn:hover {
+  background: #1177bb;
+}
+
+/* Main Layout */
+.vscode-layout {
+  flex: 1;
+  display: flex;
+  overflow: hidden;
+}
+
+/* Activity Bar */
+.activity-bar {
+  width: 48px;
+  background: #1a1a1a;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 0;
+  border-right: 1px solid #333;
+}
+
+.activity-item {
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: #858585;
+  border-left: 2px solid transparent;
+}
+
+.activity-item:hover {
+  color: #cccccc;
+}
+
+.activity-item.active {
+  color: #ffffff;
+  border-left-color: #00d4ff;
+}
+
+/* Sidebar */
+.sidebar {
+  width: 500px;
+  background: #1a1a1a;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid #333;
+}
+
+.sidebar-header {
+  height: 35px;
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: #00d4ff;
+  border-bottom: 1px solid #333;
+}
+
+.file-explorer {
+  flex: 1;
+  padding: 8px 0;
+  overflow-y: auto;
+}
+
+.folder-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 16px;
+  font-size: 13px;
+  color: #cccccc;
+  font-weight: 500;
+}
+
+.file-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 24px;
+  font-size: 13px;
+  cursor: pointer;
+  color: #cccccc;
+}
+
+.file-item:hover {
+  background: #2a2d2e;
+}
+
+.file-item.active {
+  background: #37373d;
+  color: #ffffff;
+}
+
+.game-status-panel {
+  border-top: 1px solid #2d2d30;
+  padding: 16px;
+  background: #1e1e1e;
+}
+
+/* Editor Area */
+.editor-area {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  background: #1e1e1e;
+  min-width: 600px;
+}
+
+.tab-bar {
+  height: 35px;
+  background: #2d2d30;
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid #2d2d30;
+  overflow-x: auto;
+}
+
+.tab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px;
+  height: 35px;
+  background: #2d2d30;
+  border-right: 1px solid #252526;
+  cursor: pointer;
+  font-size: 13px;
+  color: #969696;
+  min-width: 120px;
+}
+
+.tab:hover {
+  background: #37373d;
+}
+
+.tab.active {
+  background: #1e1e1e;
+  color: #ffffff;
+}
+
+.tab-close {
+  margin-left: auto;
+  padding: 2px;
+  border-radius: 3px;
+  opacity: 0;
+}
+
+.tab:hover .tab-close {
+  opacity: 1;
+}
+
+.tab-close:hover {
+  background: #5a5a5a;
+}
+
+.editor-container {
+  flex: 1;
+  background: #1e1e1e;
+}
+
+/* Chat Panel */
+.chat-panel {
+  width: 350px;
+  background: #1a1a1a;
+  border-left: 1px solid #333;
+  display: flex;
+  flex-direction: column;
+}
+
+.chat-tabs {
+  display: flex;
+  background: #2a2a2a;
+  border-bottom: 1px solid #333;
+}
+
+.chat-tab {
+  flex: 1;
+  padding: 12px 16px;
+  background: transparent;
+  border: none;
+  color: #888;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: all 0.2s ease;
+}
+
+.chat-tab:hover {
+  background: #333;
+  color: #ccc;
+}
+
+.chat-tab.active {
+  background: #1a1a1a;
+  color: #00d4ff;
+  border-bottom: 2px solid #00d4ff;
+}
+
+.chat-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Team Colors */
+.red-team {
+  color: #f48771;
+  border-color: #f48771;
+}
+
+.blue-team {
+  color: #569cd6;
+  border-color: #569cd6;
+}
+
+/* Responsive */
+@media (max-width: 1200px) {
+  .sidebar {
+    width: 250px;
+  }
+  .chat-panel {
+    width: 300px;
+  }
+}
+
+@media (max-width: 900px) {
+  .sidebar {
+    width: 200px;
+  }
+  .chat-panel {
+    width: 250px;
+  }
+}

@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - SecureShop{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12">
+        <h2>Welcome, {{ session.username }}!</h2>
+        <p class="text-muted">Manage your orders and account settings</p>
+        
+        <!-- Quick Actions -->
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h5 class="card-title">{{ orders|length }}</h5>
+                        <p class="card-text">Total Orders</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h5 class="card-title">
+                            {% set total = 0 %}
+                            {% for order in orders %}
+                                {% set total = total + order[4] %}
+                            {% endfor %}
+                            ${{ "%.2f"|format(total) }}
+                        </h5>
+                        <p class="card-text">Total Spent</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <a href="{{ url_for('index') }}" class="btn btn-primary">
+                            Continue Shopping
+                        </a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <a href="{{ url_for('profile') }}" class="btn btn-secondary">
+                            Edit Profile
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Orders History -->
+        <div class="card">
+            <div class="card-header">
+                <h4>Your Orders</h4>
+            </div>
+            <div class="card-body">
+                {% if orders %}
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Order ID</th>
+                                <th>Product ID</th>
+                                <th>Quantity</th>
+                                <th>Total Price</th>
+                                <th>Status</th>
+                                <th>Order Date</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for order in orders %}
+                            <tr>
+                                <td>#{{ order[0] }}</td>
+                                <td>{{ order[2] }}</td>
+                                <td>{{ order[3] }}</td>
+                                <td>${{ "%.2f"|format(order[4]) }}</td>
+                                <td>
+                                    {% if order[5] == 'pending' %}
+                                        <span class="badge bg-warning">Pending</span>
+                                    {% elif order[5] == 'completed' %}
+                                        <span class="badge bg-success">Completed</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">{{ order[5] }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ order[6] }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-4">
+                    <h5>No orders yet</h5>
+                    <p class="text-muted">Start shopping to see your orders here!</p>
+                    <a href="{{ url_for('index') }}" class="btn btn-primary">Browse Products</a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Hidden Admin Access -->
+        {% if not session.is_admin %}
+        <div class="card mt-4 border-danger">
+            <div class="card-header bg-danger text-white">
+                <h6>🚨 Privilege Escalation Opportunity</h6>
+            </div>
+            <div class="card-body">
+                <p><strong>For Red Team:</strong></p>
+                <p>Notice that the admin panel link doesn't appear in the navigation for regular users, 
+                   but what happens if you try to access <code>/admin</code> directly?</p>
+                <a href="/admin" class="btn btn-outline-danger">Try Admin Access</a>
+                
+                <p class="mt-3"><strong>For Blue Team:</strong></p>
+                <p>This is an example of insufficient authorization. The application should check 
+                   user privileges before allowing access to admin functions.</p>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

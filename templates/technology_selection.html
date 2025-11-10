@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Infra Wars - Technology Selection</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background: #0a0a0a;
+            font-family: 'JetBrains Mono', monospace;
+            color: #ffffff;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-image:
+                radial-gradient(circle at 20% 80%, rgba(255, 0, 64, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(0, 212, 255, 0.1) 0%, transparent 50%),
+                linear-gradient(135deg, #0a0a0a 0%, #1a1a1a 100%);
+            background-attachment: fixed;
+        }
+
+        .container {
+            max-width: 1200px;
+            width: 90%;
+            text-align: center;
+            padding: 2rem;
+        }
+
+        .header {
+            margin-bottom: 3rem;
+        }
+
+        .title {
+            font-size: 3.5rem;
+            font-weight: bold;
+            margin-bottom: 1rem;
+            background: linear-gradient(45deg, #ff6b6b, #4ecdc4, #45b7d1);
+            background-size: 200% 200%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: gradientShift 3s ease-in-out infinite;
+        }
+
+        .subtitle {
+            font-size: 1.5rem;
+            opacity: 0.9;
+            margin-bottom: 0.5rem;
+        }
+
+        .description {
+            font-size: 1.1rem;
+            opacity: 0.8;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .technology-selection {
+            margin: 4rem 0;
+        }
+
+        .tech-title {
+            font-size: 2rem;
+            margin-bottom: 2rem;
+            color: #fff;
+        }
+
+        .tech-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 2rem;
+            margin-bottom: 3rem;
+        }
+
+        .tech-card {
+            background: rgba(26, 26, 26, 0.8);
+            border-radius: 15px;
+            padding: 2rem;
+            backdrop-filter: blur(10px);
+            border: 1px solid #333;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Terraform-specific styling - Using main theme red */
+        .tech-card.terraform {
+            background:
+                radial-gradient(circle at 20% 20%, rgba(255, 0, 64, 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(204, 0, 51, 0.15) 0%, transparent 50%),
+                rgba(26, 26, 26, 0.8);
+            border: 1px solid rgba(255, 0, 64, 0.3);
+        }
+
+        .tech-card.terraform::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background:
+                linear-gradient(45deg, transparent 30%, rgba(255, 0, 64, 0.05) 50%, transparent 70%),
+                linear-gradient(-45deg, transparent 30%, rgba(204, 0, 51, 0.05) 50%, transparent 70%);
+            animation: terraformPulse 4s ease-in-out infinite;
+            pointer-events: none;
+        }
+
+        @keyframes terraformPulse {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 0.7; }
+        }
+
+        .tech-card.terraform:hover {
+            transform: translateY(-10px);
+            background:
+                radial-gradient(circle at 20% 20%, rgba(255, 0, 64, 0.25) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(204, 0, 51, 0.25) 0%, transparent 50%),
+                rgba(26, 26, 26, 0.9);
+            border-color: #ff0040;
+            box-shadow: 0 20px 40px rgba(255, 0, 64, 0.4);
+        }
+
+        .tech-card.terraform.selected {
+            border: 2px solid #ff0040;
+            background:
+                radial-gradient(circle at 20% 20%, rgba(255, 0, 64, 0.2) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(204, 0, 51, 0.2) 0%, transparent 50%),
+                rgba(255, 0, 64, 0.1);
+            box-shadow: 0 0 30px rgba(255, 0, 64, 0.6);
+        }
+
+        /* Kubernetes-specific styling - Using main theme blue */
+        .tech-card.kubernetes {
+            background:
+                radial-gradient(circle at 20% 80%, rgba(0, 212, 255, 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(0, 153, 204, 0.15) 0%, transparent 50%),
+                rgba(26, 26, 26, 0.8);
+            border: 1px solid rgba(0, 212, 255, 0.3);
+        }
+
+        .tech-card.kubernetes::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background:
+                linear-gradient(120deg, transparent 30%, rgba(0, 212, 255, 0.05) 50%, transparent 70%),
+                linear-gradient(-120deg, transparent 30%, rgba(0, 153, 204, 0.05) 50%, transparent 70%);
+            animation: kubernetesPulse 3s ease-in-out infinite;
+            pointer-events: none;
+        }
+
+        @keyframes kubernetesPulse {
+            0%, 100% { opacity: 0.4; }
+            50% { opacity: 0.8; }
+        }
+
+        .tech-card.kubernetes:hover {
+            transform: translateY(-10px);
+            background:
+                radial-gradient(circle at 20% 80%, rgba(0, 212, 255, 0.25) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(0, 153, 204, 0.25) 0%, transparent 50%),
+                rgba(26, 26, 26, 0.9);
+            border-color: #00d4ff;
+            box-shadow: 0 20px 40px rgba(0, 212, 255, 0.4);
+        }
+
+        .tech-card.kubernetes.selected {
+            border: 2px solid #00d4ff;
+            background:
+                radial-gradient(circle at 20% 80%, rgba(0, 212, 255, 0.2) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(0, 153, 204, 0.2) 0%, transparent 50%),
+                rgba(0, 212, 255, 0.1);
+            box-shadow: 0 0 30px rgba(0, 212, 255, 0.6);
+        }
+
+        .tech-icon {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+        }
+
+        .tech-name {
+            font-size: 1.8rem;
+            font-weight: bold;
+            margin-bottom: 1rem;
+        }
+
+        .tech-description {
+            font-size: 1rem;
+            opacity: 0.9;
+            margin-bottom: 1.5rem;
+            line-height: 1.6;
+        }
+
+        .tech-features {
+            list-style: none;
+            text-align: left;
+        }
+
+        .tech-features li {
+            padding: 0.3rem 0;
+            opacity: 0.8;
+        }
+
+        .tech-features li:before {
+            content: "✓ ";
+            color: #4ecdc4;
+            font-weight: bold;
+        }
+
+        .mode-selection {
+            margin-top: 3rem;
+        }
+
+        .mode-title {
+            font-size: 2rem;
+            margin-bottom: 2rem;
+            color: #fff;
+        }
+
+        .mode-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .mode-card {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 1.5rem;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: all 0.3s ease;
+            cursor: pointer;
+            text-decoration: none;
+            color: white;
+            display: block;
+        }
+
+        .mode-card:hover {
+            transform: translateY(-5px);
+            background: rgba(255, 255, 255, 0.15);
+            text-decoration: none;
+            color: white;
+        }
+
+        .mode-card.disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            pointer-events: none;
+        }
+
+        .mode-icon {
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .mode-name {
+            font-size: 1.3rem;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+        }
+
+        .mode-description {
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+
+        .back-button {
+            position: absolute;
+            top: 2rem;
+            left: 2rem;
+            background: rgba(26, 26, 26, 0.8);
+            border: 1px solid #333;
+            color: #ffffff;
+            padding: 0.8rem 1.5rem;
+            border-radius: 8px;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .back-button:hover {
+            background: rgba(26, 26, 26, 0.9);
+            border-color: #ff0040;
+            color: #ffffff;
+            text-decoration: none;
+            transform: translateX(-5px);
+            box-shadow: 0 0 20px rgba(255, 0, 64, 0.3);
+        }
+
+        @keyframes gradientShift {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+
+        .selection-indicator {
+            margin-top: 2rem;
+            padding: 1rem;
+            background: rgba(78, 205, 196, 0.2);
+            border-radius: 8px;
+            border: 1px solid rgba(78, 205, 196, 0.5);
+            display: none;
+        }
+
+        .selection-indicator.show {
+            display: block;
+        }
+
+        @media (max-width: 768px) {
+            .title {
+                font-size: 2.5rem;
+            }
+            
+            .tech-cards {
+                grid-template-columns: 1fr;
+            }
+            
+            .mode-cards {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <a href="/" class="back-button">← Back to Home</a>
+    
+    <div class="container">
+        <div class="header">
+            <h1 class="title">INFRA WARS</h1>
+            <h2 class="subtitle">Choose Your Technology Stack for {{ selected_mode|replace('_', ' ')|title }} Mode</h2>
+            <p class="description">
+                Select the infrastructure technology you want to learn and master through competitive cybersecurity challenges
+            </p>
+        </div>
+
+        <div class="technology-selection">
+            <h3 class="tech-title">🛠️ Technology Stack</h3>
+            <div class="tech-cards">
+                <div class="tech-card terraform" data-tech="terraform">
+                    <div class="tech-icon">🏗️</div>
+                    <div class="tech-name">Terraform</div>
+                    <div class="tech-description">
+                        Infrastructure as Code with HashiCorp Terraform. Learn to provision and manage cloud infrastructure securely.
+                    </div>
+                    <ul class="tech-features">
+                        <li>GCP Provider Configuration</li>
+                        <li>Resource Management</li>
+                        <li>Security Best Practices</li>
+                        <li>State Management</li>
+                        <li>Policy as Code</li>
+                    </ul>
+                </div>
+
+                <div class="tech-card kubernetes" data-tech="kubernetes">
+                    <div class="tech-icon">☸️</div>
+                    <div class="tech-name">Kubernetes</div>
+                    <div class="tech-description">
+                        Container orchestration with Kubernetes. Master deployment, scaling, and security of containerized applications.
+                    </div>
+                    <ul class="tech-features">
+                        <li>YAML Manifests</li>
+                        <li>Helm Charts</li>
+                        <li>Security Contexts</li>
+                        <li>Network Policies</li>
+                        <li>RBAC & Admission Controllers</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="selection-indicator" id="selectionIndicator">
+                <strong>Selected Technology:</strong> <span id="selectedTech"></span>
+                <br>
+                <small>Redirecting to {{ selected_mode|replace('_', ' ')|title }} mode...</small>
+            </div>
+        </div>
+
+        <div class="mode-selection">
+            <h3 class="mode-title">🎮 Selected Game Mode: {{ selected_mode|replace('_', ' ')|title }}</h3>
+            <p style="text-align: center; opacity: 0.8; margin-top: 1rem;">
+                Choose your technology above to start the game!
+            </p>
+        </div>
+    </div>
+
+    <script>
+        let selectedTechnology = null;
+
+        // Technology selection
+        document.querySelectorAll('.tech-card').forEach(card => {
+            card.addEventListener('click', function() {
+                // Remove previous selection
+                document.querySelectorAll('.tech-card').forEach(c => c.classList.remove('selected'));
+                
+                // Add selection to clicked card
+                this.classList.add('selected');
+                
+                // Store selected technology
+                selectedTechnology = this.dataset.tech;
+                
+                // Update selection indicator
+                const indicator = document.getElementById('selectionIndicator');
+                const selectedTechSpan = document.getElementById('selectedTech');
+                selectedTechSpan.textContent = this.querySelector('.tech-name').textContent;
+                indicator.classList.add('show');
+                
+                // Auto-redirect to the selected mode with chosen technology
+                const selectedMode = '{{ selected_mode }}';
+                window.location.href = `/technology_selection/${selectedTechnology}/${selectedMode}`;
+            });
+        });
+
+        // Mode selection
+        document.querySelectorAll('.mode-card').forEach(card => {
+            card.addEventListener('click', function(e) {
+                if (this.classList.contains('disabled')) {
+                    e.preventDefault();
+                    alert('Please select a technology first!');
+                }
+            });
+        });
+    </script>
+</body>
+</html>
