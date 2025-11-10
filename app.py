@@ -43,6 +43,8 @@ game_thread = None
 
 
 
+
+
 def get_infrastructure_generator(technology=None):
     """Get the appropriate infrastructure generator based on technology selection"""
     if technology is None:
